@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
   Zap, Flame, RotateCcw, Play, Pause, Volume2, VolumeX,
   Trophy, Sparkles, Heart, Shield, ArrowUp, ArrowDown, HelpCircle,
   BookOpen, CheckCircle2, XCircle, Maximize, Minimize, Compass,
-  Sliders, Award, RefreshCw, ChevronRight, Info
+  Sliders, Award, RefreshCw, ChevronRight, Info, ArrowLeft
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -1345,6 +1346,28 @@ export function TenseRunner() {
         </div>
 
         <div className="flex items-center gap-2">
+          {gameState !== 'start' && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 px-2.5 text-xs font-semibold text-rose-400 border-rose-500/30 hover:bg-rose-500/10"
+              onClick={() => setGameState('start')}
+            >
+              <ArrowLeft className="w-3.5 h-3.5 mr-1" /> Main Menu
+            </Button>
+          )}
+
+          <Button
+            size="sm"
+            variant="ghost"
+            asChild
+            className="h-8 px-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+          >
+            <Link href="/games">
+              <ArrowLeft className="w-3.5 h-3.5 mr-1" /> Games
+            </Link>
+          </Button>
+
           <Button
             size="sm"
             variant="ghost"

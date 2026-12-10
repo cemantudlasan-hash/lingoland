@@ -956,18 +956,24 @@ export function ActionDetector3D({ slug, onToggleFullscreen }: { slug: string; o
     if (!canvasRef.current || !videoRef.current || isTransitioningRef.current) return;
     const canvas = canvasRef.current;
     const video = videoRef.current;
-    const ctx = canvas.getContext('2d');
+    if (video.readyState < 2) return;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
 
-    // Small low-res canvas for motion calculations (high performance)
+    // Small low-res canvas for motion calculations (mirrored to match scale-x-[-1] video)
     const cw = 32;
     const ch = 24;
 
+    ctx.save();
+    ctx.translate(cw, 0);
+    ctx.scale(-1, 1);
     ctx.drawImage(video, 0, 0, cw, ch);
+    ctx.restore();
+
     const imgData = ctx.getImageData(0, 0, cw, ch);
     const pixels = imgData.data;
 
-    // Region configuration bounds
+    // Region configuration bounds (aligned with mirrored visual overlay)
     const regions = {
       top_left: { xStart: 0, xEnd: 11, yStart: 0, yEnd: 8 },
       top_right: { xStart: 21, xEnd: 31, yStart: 0, yEnd: 8 },
@@ -977,7 +983,7 @@ export function ActionDetector3D({ slug, onToggleFullscreen }: { slug: string; o
       bottom_mid: { xStart: 10, xEnd: 22, yStart: 16, yEnd: 23 }
     };
 
-    let motionScores = {
+    const motionScores = {
       top_left: 0,
       top_right: 0,
       mid_left: 0,
@@ -986,7 +992,7 @@ export function ActionDetector3D({ slug, onToggleFullscreen }: { slug: string; o
       bottom_mid: 0
     };
 
-    const threshold = difficulty === 'beginner' ? 10 : difficulty === 'intermediate' ? 15 : 22;
+    const threshold = difficulty === 'beginner' ? 18 : difficulty === 'intermediate' ? 22 : 28;
 
     if (prevPixelsRef.current) {
       for (let y = 0; y < ch; y++) {
@@ -998,7 +1004,6 @@ export function ActionDetector3D({ slug, onToggleFullscreen }: { slug: string; o
           const diff = (rDiff + gDiff + bDiff) / 3;
 
           if (diff > threshold) {
-            // Classify motion coordinates into regions
             if (x >= regions.top_left.xStart && x <= regions.top_left.xEnd && y >= regions.top_left.yStart && y <= regions.top_left.yEnd) {
               motionScores.top_left += diff;
             }
@@ -1022,19 +1027,20 @@ export function ActionDetector3D({ slug, onToggleFullscreen }: { slug: string; o
       }
     }
 
-    prevPixelsRef.current = pixels;
+    prevPixelsRef.current = new Uint8ClampedArray(pixels);
 
-    // Apply scaling factor to normalize activity thresholds & pose-hold persistence
-    const triggerLimit = difficulty === 'beginner' ? 100 : difficulty === 'intermediate' ? 150 : 220;
-    const holdFrames = 25; // Maintain active status for ~1.25s while holding pose still
+    // Calibrated thresholds and short hold window (~0.45s) so stale poses don't leak into other zones
+    const triggerLimit = difficulty === 'beginner' ? 210 : difficulty === 'intermediate' ? 270 : 340;
+    const holdFrames = 9;
 
     const hold = regionHoldRef.current;
-    if (motionScores.top_left > triggerLimit) hold.top_left = holdFrames; else hold.top_left = Math.max(0, hold.top_left - 1);
-    if (motionScores.top_right > triggerLimit) hold.top_right = holdFrames; else hold.top_right = Math.max(0, hold.top_right - 1);
-    if (motionScores.mid_left > triggerLimit) hold.mid_left = holdFrames; else hold.mid_left = Math.max(0, hold.mid_left - 1);
-    if (motionScores.mid_right > triggerLimit) hold.mid_right = holdFrames; else hold.mid_right = Math.max(0, hold.mid_right - 1);
-    if (motionScores.center > triggerLimit) hold.center = holdFrames; else hold.center = Math.max(0, hold.center - 1);
-    if (motionScores.bottom_mid > triggerLimit) hold.bottom_mid = holdFrames; else hold.bottom_mid = Math.max(0, hold.bottom_mid - 1);
+    (Object.keys(motionScores) as Array<keyof typeof motionScores>).forEach((key) => {
+      if (motionScores[key] > triggerLimit) {
+        hold[key] = holdFrames;
+      } else {
+        hold[key] = Math.max(0, hold[key] - 1);
+      }
+    });
 
     const activity = {
       top_left: hold.top_left > 0,
@@ -1047,17 +1053,34 @@ export function ActionDetector3D({ slug, onToggleFullscreen }: { slug: string; o
 
     setActiveRegions(activity);
 
-    // Validate the current action requirements
+    // Strict Pose Validation:
+    // 1. All required target regions must be active
+    // 2. Non-target regions must NOT dominate (prevents any random waving/jumping from passing)
     if (activeAction && !isTransitioningRef.current) {
-      let isActionValid = true;
-      activeAction.regions.forEach(reg => {
-        if (!activity[reg]) {
-          isActionValid = false;
+      const targetSet = new Set(activeAction.regions);
+      const allTargetsActive = activeAction.regions.every((reg) => activity[reg]);
+
+      let targetEnergy = 0;
+      let nonTargetEnergy = 0;
+      let extraActiveCount = 0;
+
+      (Object.keys(activity) as Array<keyof typeof activity>).forEach((reg) => {
+        if (targetSet.has(reg)) {
+          targetEnergy += hold[reg];
+        } else {
+          nonTargetEnergy += hold[reg];
+          if (activity[reg]) extraActiveCount += 1;
         }
       });
 
-      if (isActionValid) {
-        const increment = difficulty === 'beginner' ? 12 : difficulty === 'intermediate' ? 8 : 5.5;
+      const maxAllowedExtras = activeAction.regions.length <= 2 ? 1 : 2;
+      const isPoseSpecific =
+        allTargetsActive &&
+        extraActiveCount <= maxAllowedExtras &&
+        targetEnergy >= nonTargetEnergy * 0.85;
+
+      if (isPoseSpecific) {
+        const increment = difficulty === 'beginner' ? 10 : difficulty === 'intermediate' ? 7 : 5;
         progressValRef.current += increment;
 
         if (progressValRef.current >= 100) {
@@ -1068,7 +1091,9 @@ export function ActionDetector3D({ slug, onToggleFullscreen }: { slug: string; o
           setDetectionProgress(progressValRef.current);
         }
       } else {
-        progressValRef.current = Math.max(0, progressValRef.current - 1.5);
+        // Decay faster when wrong regions are active so false poses cannot accumulate
+        const decay = extraActiveCount > maxAllowedExtras ? 4 : 2;
+        progressValRef.current = Math.max(0, progressValRef.current - decay);
         setDetectionProgress(progressValRef.current);
       }
     }

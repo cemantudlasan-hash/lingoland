@@ -20,8 +20,10 @@ import {
   Target,
   Headphones,
   Award,
-  BookOpen
+  BookOpen,
+  ArrowLeft
 } from 'lucide-react';
+import Link from 'next/link';
 import { useAuth } from '@/context/auth-context';
 import { useFirestore } from '@/firebase';
 import { logAnalyticsEvent } from '@/lib/analytics';
@@ -575,6 +577,22 @@ export function ExplorationQuest3D({ onToggleFullscreen }: { slug: string; onTog
         </div>
 
         <div className="flex items-center gap-2">
+          {gameState !== 'idle' && (
+            <button
+              onClick={() => setGameState('idle')}
+              className="h-9 px-3 flex items-center gap-1.5 text-xs font-bold text-rose-300 hover:text-white rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 transition-colors"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>Main Menu</span>
+            </button>
+          )}
+          <Link
+            href="/games"
+            className="h-9 px-3 flex items-center gap-1.5 text-xs font-bold text-slate-300 hover:text-white rounded-lg hover:bg-slate-900 border border-slate-800/80 transition-colors"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Games</span>
+          </Link>
           {onToggleFullscreen && (
             <button 
               onClick={onToggleFullscreen} 
