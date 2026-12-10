@@ -2888,7 +2888,8 @@ export function PresentationForm() {
   const loadImagePickerForFullscreen = async (text: string) => {
     setIsLoadingPicker(true);
     try {
-      const response = await fetch(`/api/image-picker?query=${encodeURIComponent(text)}`);
+      const topicParam = presentation?.title ? `&topic=${encodeURIComponent(presentation.title)}` : '';
+      const response = await fetch(`/api/image-picker?query=${encodeURIComponent(text)}${topicParam}`);
       const data = await response.json();
       if (data.success && data.images && data.images.length > 0) {
         setPickerImages(data.images);
@@ -3291,14 +3292,15 @@ export function PresentationForm() {
               .replace(/\s+/g, ' ')
               .trim() || "nature environment photo";
 
+            const slideTopicParam = (values.topic || presentation?.title) ? `&topic=${encodeURIComponent(values.topic || presentation?.title || '')}` : '';
             try {
-              let res = await fetch(`/api/image-picker?query=${encodeURIComponent(query)}&source=${photoSource}&count=1`);
+              let res = await fetch(`/api/image-picker?query=${encodeURIComponent(query)}&source=${photoSource}&count=1${slideTopicParam}`);
               let data = await res.json();
               if (data.success && data.images && data.images.length > 0) {
                 fetchedPhotos[idx] = data.images[0].url;
               } else if (photoSource !== 'unsplash') {
                 // Fallback to Unsplash / general safe photography
-                res = await fetch(`/api/image-picker?query=${encodeURIComponent(query)}&source=unsplash&count=1`);
+                res = await fetch(`/api/image-picker?query=${encodeURIComponent(query)}&source=unsplash&count=1${slideTopicParam}`);
                 data = await res.json();
                 if (data.success && data.images && data.images.length > 0) {
                   fetchedPhotos[idx] = data.images[0].url;

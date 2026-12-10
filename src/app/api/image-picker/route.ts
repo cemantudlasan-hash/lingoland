@@ -580,31 +580,57 @@ function extractTopicKeywords(text: string): string[] {
     .filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
 }
 
+const NOISE_TERMS = [
+  'steve jobs', 'steve-jobs', 'ashton kutcher', 'book of jobs', 'apple ceo', 'iphone',
+  'spy x family', 'spyxfamily', 'loid forger', 'anya forger', 'anime', 'manga',
+  'waifu', 'fanart', 'meme', 'reaction image', 'movie poster', 'film poster'
+];
+
+function disambiguateClassroomQuery(queryText: string, topic?: string | null): string {
+  const combined = `${queryText} ${topic || ''}`.toLowerCase();
+  // Disambiguate "jobs" / "occupation" so Google doesn't return Steve Jobs portraits
+  if (/\b(jobs?|occupation|occupations|career|careers|profession|professions)\b/i.test(combined) && !/\bsteve\b|\bapple\b/i.test(combined)) {
+    return `${queryText} professions careers workplace -steve`;
+  }
+  return queryText;
+}
+
 function buildTopicAnchoredQuery(query: string, topic?: string | null): string {
   const base = enhanceEducationalQuery(query);
   if (!topic) {
     const words = base.split(/\s+/).filter(Boolean);
+    const disambiguated = disambiguateClassroomQuery(base, topic);
     // Single abstract word often returns unrelated brand/band results on web image engines
-    if (words.length === 1 && !AVAILABLE_IMAGES_STORAGE[words[0].toLowerCase()]) {
+    if (words.length === 1 && !AVAILABLE_IMAGES_STORAGE[words[0].toLowerCase()] && disambiguated === base) {
       return `${base} education concept`;
     }
-    return base;
+    return disambiguated;
   }
 
   const topicWords = extractTopicKeywords(topic).slice(0, 3);
   const baseLower = base.toLowerCase();
   const missingTopicWords = topicWords.filter((w) => !baseLower.includes(w));
-  if (missingTopicWords.length === 0) return base;
-  return `${base} ${missingTopicWords.join(' ')}`.trim();
+  const combined = missingTopicWords.length === 0 ? base : `${base} ${missingTopicWords.join(' ')}`.trim();
+  return disambiguateClassroomQuery(combined, topic);
 }
 
 function rankImagesByTopicRelevance(images: any[], query: string, topic?: string | null): any[] {
+  const combinedQuery = `${query} ${topic || ''}`.toLowerCase();
   const keywords = Array.from(
     new Set([...extractTopicKeywords(query), ...extractTopicKeywords(topic || '')])
   );
-  if (keywords.length === 0) return images;
 
-  return [...images].sort((a, b) => {
+  // Filter out obvious celebrity/anime/meme noise unless user explicitly asked for those terms
+  const activeNoiseTerms = NOISE_TERMS.filter((term) => !combinedQuery.includes(term));
+  const filtered = images.filter((img) => {
+    const text = `${img.title || ''} ${img.url || ''}`.toLowerCase();
+    return !activeNoiseTerms.some((noise) => text.includes(noise));
+  });
+
+  const pool = filtered.length > 0 ? filtered : images;
+  if (keywords.length === 0) return pool;
+
+  return [...pool].sort((a, b) => {
     const textA = `${a.title || ''} ${a.url || ''}`.toLowerCase();
     const textB = `${b.title || ''} ${b.url || ''}`.toLowerCase();
     const scoreA = keywords.reduce((acc, k) => acc + (textA.includes(k) ? 1 : 0), 0);
