@@ -21,8 +21,14 @@ import {
     ChevronRight,
     Sparkles,
     CalendarDays,
-    RotateCcw
+    RotateCcw,
+    Users
 } from 'lucide-react';
+
+const MONTH_NAMES = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+];
 
 const formatDate = (date: Date) => {
     const year = date.getFullYear();
@@ -242,7 +248,13 @@ const MultiDayEditModal = ({
     );
 };
 
-export const AttendanceTracker = ({ selectedStudent }: { selectedStudent: any }) => {
+export const AttendanceTracker = ({
+    selectedStudent,
+    allStudents = []
+}: {
+    selectedStudent: any;
+    allStudents?: any[];
+}) => {
     const { user } = useAuth();
     const firestore = useFirestore();
     const { toast } = useToast();
@@ -257,6 +269,11 @@ export const AttendanceTracker = ({ selectedStudent }: { selectedStudent: any })
     const [showMultiEditModal, setShowMultiEditModal] = useState(false);
     const [isSavingMulti, setIsSavingMulti] = useState(false);
     const [isMultiDragging, setIsMultiDragging] = useState(false);
+
+    // All-students month weekdays batch state
+    const [showAllStudentsModal, setShowAllStudentsModal] = useState(false);
+    const [checkedStudentIds, setCheckedStudentIds] = useState<string[]>([]);
+    const [isSavingAllStudents, setIsSavingAllStudents] = useState(false);
 
     // Normal drag state
     const [isDragging, setIsDragging] = useState(false);
@@ -529,15 +546,79 @@ export const AttendanceTracker = ({ selectedStudent }: { selectedStudent: any })
         return list;
     }, [year, month, daysInMonth]);
 
+    // Helper: true when date is Mon-Fri AND not an official or marked holiday
+    const isSchoolWeekday = useCallback((dateStr: string) => {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dayOfWeek = new Date(y, m - 1, d).getDay();
+        if (dayOfWeek === 0 || dayOfWeek === 6) return false; // Exclude Sunday & Saturday
+        if (holidaysMap[dateStr] && holidaysMap[dateStr].length > 0) return false; // Exclude public holidays
+        if (attendanceRecords[dateStr] === 'holiday') return false; // Exclude manual holidays
+        return true;
+    }, [holidaysMap, attendanceRecords]);
+
+    const schoolWeekdaysInMonth = useMemo(() => {
+        return currentMonthDateStrings.filter(isSchoolWeekday);
+    }, [currentMonthDateStrings, isSchoolWeekday]);
+
     // Quick selection helpers
     const selectAllWeekdays = () => {
-        const weekdays = currentMonthDateStrings.filter(dateStr => {
-            const [y, m, d] = dateStr.split('-').map(Number);
-            const dayOfWeek = new Date(y, m - 1, d).getDay();
-            return dayOfWeek >= 1 && dayOfWeek <= 5; // Monday to Friday
-        });
-        setSelectedDates(prev => Array.from(new Set([...prev, ...weekdays])));
+        setSelectedDates(prev => Array.from(new Set([...prev, ...schoolWeekdaysInMonth])));
         setIsMultiSelectMode(true);
+        toast({
+            title: 'Weekdays Selected (Excl. Holidays)',
+            description: `Selected ${schoolWeekdaysInMonth.length} school weekdays in ${monthName} ${year}.`,
+        });
+    };
+
+    const openAllStudentsMonthModal = () => {
+        const roster = allStudents.length > 0 ? allStudents : (selectedStudent ? [selectedStudent] : []);
+        setCheckedStudentIds(roster.map(s => s.id));
+        setShowAllStudentsModal(true);
+    };
+
+    const handleMarkSelectedStudentsMonthPresent = async () => {
+        if (!user || !firestore) return;
+        const targetStudents = (allStudents.length > 0 ? allStudents : [selectedStudent]).filter(s =>
+            checkedStudentIds.includes(s.id)
+        );
+        if (targetStudents.length === 0 || schoolWeekdaysInMonth.length === 0) return;
+
+        setIsSavingAllStudents(true);
+        try {
+            const ops: Array<{ studentId: string; dateStr: string }> = [];
+            targetStudents.forEach(student => {
+                schoolWeekdaysInMonth.forEach(dateStr => {
+                    ops.push({ studentId: student.id, dateStr });
+                });
+            });
+
+            // Chunk into batches of 450 to respect Firestore's 500-write batch limit
+            const nowIso = new Date().toISOString();
+            for (let i = 0; i < ops.length; i += 450) {
+                const chunk = ops.slice(i, i + 450);
+                const batch = writeBatch(firestore);
+                chunk.forEach(({ studentId, dateStr }) => {
+                    const attendanceDocRef = doc(firestore, `users/${user.uid}/students/${studentId}/attendance`, dateStr);
+                    batch.set(attendanceDocRef, { status: 'present', markedAt: nowIso }, { merge: true });
+                });
+                await batch.commit();
+            }
+
+            setShowAllStudentsModal(false);
+            toast({
+                title: 'Month Attendance Updated',
+                description: `Marked ${targetStudents.length} student(s) Present across ${schoolWeekdaysInMonth.length} weekdays in ${monthName} ${year} (excluding weekends & holidays).`,
+            });
+        } catch (error) {
+            console.error('Failed to mark all students present for month:', error);
+            toast({
+                variant: 'destructive',
+                title: 'Batch Update Failed',
+                description: 'Could not update attendance for all students. Please try again.',
+            });
+        } finally {
+            setIsSavingAllStudents(false);
+        }
     };
 
     const selectAllDaysInMonth = () => {
@@ -684,10 +765,29 @@ export const AttendanceTracker = ({ selectedStudent }: { selectedStudent: any })
                         <ChevronLeft className="h-4 w-4" />
                         Prev
                     </button>
-                    <h3 className="text-xl font-black tracking-wide flex items-center gap-2 mx-1">
-                        <Calendar className="h-5 w-5 text-indigo-200" />
-                        {monthName} {year}
-                    </h3>
+                    <div className="flex items-center gap-1.5 bg-white/15 px-2.5 py-1.5 rounded-xl border border-white/20 backdrop-blur-md">
+                        <Calendar className="h-4 w-4 text-indigo-200 shrink-0" />
+                        <select
+                            aria-label="Select month"
+                            value={month}
+                            onChange={(e) => setCurrentDate(new Date(year, Number(e.target.value), 1))}
+                            className="bg-transparent text-white font-black text-base sm:text-lg focus:outline-none cursor-pointer [&>option]:text-gray-900 [&>option]:bg-white"
+                        >
+                            {MONTH_NAMES.map((name, idx) => (
+                                <option key={name} value={idx}>{name}</option>
+                            ))}
+                        </select>
+                        <select
+                            aria-label="Select year"
+                            value={year}
+                            onChange={(e) => setCurrentDate(new Date(Number(e.target.value), month, 1))}
+                            className="bg-transparent text-white font-black text-base sm:text-lg focus:outline-none cursor-pointer [&>option]:text-gray-900 [&>option]:bg-white"
+                        >
+                            {Array.from({ length: 11 }, (_, idx) => todayDate.getFullYear() - 5 + idx).map(y => (
+                                <option key={y} value={y}>{y}</option>
+                            ))}
+                        </select>
+                    </div>
                     <button
                         onClick={() => setCurrentDate(new Date(year, month + 1, 1))}
                         className="p-2 px-3 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold transition-all text-sm flex items-center gap-1 active:scale-95"
@@ -760,9 +860,18 @@ export const AttendanceTracker = ({ selectedStudent }: { selectedStudent: any })
                         type="button"
                         onClick={selectAllWeekdays}
                         className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-zinc-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800 transition-all"
-                        title="Select all Monday-Friday days in this month"
+                        title="Select all Monday-Friday weekdays in this month excluding holidays and weekends"
                     >
-                        Mon-Fri
+                        Weekdays (No Holidays)
+                    </button>
+                    <button
+                        type="button"
+                        onClick={openAllStudentsMonthModal}
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-500 transition-all flex items-center gap-1 shadow-sm"
+                        title="Mark checked students Present for all weekdays in this month (excluding weekends & holidays)"
+                    >
+                        <Users className="h-3.5 w-3.5" />
+                        All Students: Month Present
                     </button>
                     <button
                         type="button"
@@ -903,6 +1012,108 @@ export const AttendanceTracker = ({ selectedStudent }: { selectedStudent: any })
                         <div className="flex justify-end space-x-2">
                             <button onClick={() => setStatusModal({ show: false, date: null, currentStatus: '', reminderText: '' })} className="py-2 px-4 bg-muted text-foreground hover:bg-muted/80 border border-border rounded-lg font-bold transition-colors">Cancel</button>
                             <button onClick={handleMarkAttendanceAndReminder} className="py-2 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-bold transition-colors">Save</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* All Students Month Weekdays Modal */}
+            {showAllStudentsModal && (
+                <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+                    <div className="bg-card text-card-foreground border border-border rounded-2xl shadow-2xl p-6 w-full max-w-md max-h-[90vh] flex flex-col">
+                        <div className="flex items-start justify-between pb-3 border-b border-border">
+                            <div>
+                                <h3 className="text-xl font-black text-emerald-400 flex items-center gap-2">
+                                    <Users className="h-5 w-5" />
+                                    Mark Students Present
+                                </h3>
+                                <p className="text-xs text-muted-foreground mt-1">
+                                    {monthName} {year} • {schoolWeekdaysInMonth.length} school weekdays (excluding weekends &amp; holidays)
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowAllStudentsModal(false)}
+                                disabled={isSavingAllStudents}
+                                className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground"
+                            >
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+
+                        <div className="py-3 flex items-center justify-between text-xs font-bold border-b border-border/60">
+                            <span className="text-muted-foreground">
+                                {checkedStudentIds.length} of {(allStudents.length > 0 ? allStudents : [selectedStudent]).length} selected
+                            </span>
+                            <div className="flex gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setCheckedStudentIds((allStudents.length > 0 ? allStudents : [selectedStudent]).map(s => s.id))}
+                                    className="text-indigo-400 hover:underline"
+                                >
+                                    Select All
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setCheckedStudentIds([])}
+                                    className="text-rose-400 hover:underline"
+                                >
+                                    Clear
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto py-3 space-y-2 max-h-64">
+                            {(allStudents.length > 0 ? allStudents : [selectedStudent]).map((student) => {
+                                const isChecked = checkedStudentIds.includes(student.id);
+                                return (
+                                    <label
+                                        key={student.id}
+                                        className="flex items-center gap-3 p-2.5 rounded-xl border border-border bg-background/60 hover:bg-muted/50 cursor-pointer transition-colors"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={isChecked}
+                                            onChange={() =>
+                                                setCheckedStudentIds(prev =>
+                                                    prev.includes(student.id)
+                                                        ? prev.filter(id => id !== student.id)
+                                                        : [...prev, student.id]
+                                                )
+                                            }
+                                            className="h-4 w-4 accent-emerald-500 rounded"
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-sm font-bold text-foreground truncate">
+                                                {student.fullName} {student.nickname ? `(${student.nickname})` : ''}
+                                            </p>
+                                            {student.gradeLevel && (
+                                                <p className="text-[11px] text-muted-foreground">Grade {student.gradeLevel}</p>
+                                            )}
+                                        </div>
+                                    </label>
+                                );
+                            })}
+                        </div>
+
+                        <div className="pt-3 border-t border-border flex justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setShowAllStudentsModal(false)}
+                                disabled={isSavingAllStudents}
+                                className="py-2 px-4 rounded-xl text-xs sm:text-sm font-bold bg-muted text-foreground hover:bg-muted/80 border border-border"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleMarkSelectedStudentsMonthPresent}
+                                disabled={isSavingAllStudents || checkedStudentIds.length === 0 || schoolWeekdaysInMonth.length === 0}
+                                className="py-2 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 flex items-center gap-1.5"
+                            >
+                                {isSavingAllStudents ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                                Mark Present ({schoolWeekdaysInMonth.length}d)
+                            </button>
                         </div>
                     </div>
                 </div>

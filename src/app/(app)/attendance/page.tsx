@@ -242,6 +242,7 @@ export default function AttendancePage() {
                     {selectedStudent ? (
                         <AttendanceTracker
                             selectedStudent={selectedStudent}
+                            allStudents={students || []}
                         />
                     ) : (
                         <Card className="border border-white/5 bg-zinc-950/20 backdrop-blur p-12 rounded-xl text-center flex flex-col justify-center items-center gap-4 h-[450px] shadow-lg">
