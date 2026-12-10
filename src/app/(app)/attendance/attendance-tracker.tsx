@@ -868,40 +868,41 @@ export const AttendanceTracker = ({ selectedStudent }: { selectedStudent: any })
 
             {/* Single Day Modal */}
             {statusModal.show && (
-                <div className="fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center p-4 z-50">
-                    <div className="bg-white dark:bg-card rounded-xl shadow-2xl p-6 w-full max-w-sm">
-                        <h3 className="text-2xl font-bold text-indigo-700 mb-4">Manage Day: {statusModal.date}</h3>
+                <div className="fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+                    <div className="bg-card text-card-foreground border border-border rounded-2xl shadow-2xl p-6 w-full max-w-sm">
+                        <h3 className="text-2xl font-bold text-indigo-400 mb-4">Manage Day: {statusModal.date}</h3>
                         <div className="mb-4">
                             <div className="flex flex-wrap gap-3 justify-center">
                                 {['present', 'absent', 'leave', 'holiday'].map(status => (
                                     <button
                                         key={status}
                                         onClick={() => setStatusModal(prev => ({ ...prev, currentStatus: prev.currentStatus === status ? '' : status }))}
-                                        className={`py-2 px-4 rounded-lg font-bold transition-all ${statusModal.currentStatus === status ? 'bg-indigo-600 text-white shadow-md' : 'bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-300 dark:hover:bg-gray-600'}`}
+                                        className={`py-2 px-4 rounded-lg font-bold transition-all ${statusModal.currentStatus === status ? 'bg-indigo-600 text-white shadow-md' : 'bg-muted text-foreground hover:bg-muted/80 border border-border'}`}
                                     >
                                         {status.charAt(0).toUpperCase() + status.slice(1)}
                                     </button>
                                 ))}
                                 <button
                                     onClick={() => setStatusModal(prev => ({ ...prev, currentStatus: '' }))}
-                                    className={`py-2 px-4 rounded-lg font-bold transition-all ${!statusModal.currentStatus ? 'bg-rose-600 text-white shadow-md' : 'bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-rose-500/10 hover:text-rose-500'}`}
+                                    className={`py-2 px-4 rounded-lg font-bold transition-all ${!statusModal.currentStatus ? 'bg-rose-600 text-white shadow-md' : 'bg-muted text-foreground hover:bg-rose-500/20 hover:text-rose-400 border border-border'}`}
                                 >
                                     Unselect
                                 </button>
                             </div>
                         </div>
                         <div className="mb-6">
-                            <label htmlFor="reminderText" className="block text-sm font-bold mb-2">Reminder (Optional):</label>
+                            <label htmlFor="reminderText" className="block text-sm font-bold text-foreground mb-2">Reminder (Optional):</label>
                             <textarea
                                 id="reminderText"
                                 value={statusModal.reminderText}
                                 onChange={(e) => setStatusModal(prev => ({ ...prev, reminderText: e.target.value }))}
-                                className="w-full p-2 border rounded dark:bg-zinc-800 dark:border-zinc-700"
+                                placeholder="Add a reminder note..."
+                                className="w-full p-3 border border-border rounded-xl bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500 min-h-[88px]"
                             />
                         </div>
                         <div className="flex justify-end space-x-2">
-                            <button onClick={() => setStatusModal({ show: false, date: null, currentStatus: '', reminderText: '' })} className="py-2 px-4 bg-gray-300 rounded font-bold">Cancel</button>
-                            <button onClick={handleMarkAttendanceAndReminder} className="py-2 px-4 bg-indigo-600 text-white rounded font-bold">Save</button>
+                            <button onClick={() => setStatusModal({ show: false, date: null, currentStatus: '', reminderText: '' })} className="py-2 px-4 bg-muted text-foreground hover:bg-muted/80 border border-border rounded-lg font-bold transition-colors">Cancel</button>
+                            <button onClick={handleMarkAttendanceAndReminder} className="py-2 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-bold transition-colors">Save</button>
                         </div>
                     </div>
                 </div>

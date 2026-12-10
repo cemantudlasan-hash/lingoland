@@ -31,6 +31,8 @@ import {
   Search,
   BookMarked,
   Volume2,
+  RefreshCw,
+  Image as ImageIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,6 +40,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ConstellationCanvas } from "@/components/ui/constellation-canvas";
 import { generateFlashcardContent } from "@/ai/flows/generate-flashcard-content";
 import { cn } from "@/lib/utils";
@@ -79,11 +82,20 @@ export default function FlashcardsPage() {
   const [emoji, setEmoji] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [imageSearchQuery, setImageSearchQuery] = useState("");
-  const [imageSearchSource, setImageSearchSource] = useState<"google" | "bing" | "pinterest" | "unsplash">("unsplash");
+  const [imageSearchSource, setImageSearchSource] = useState<"google" | "bing" | "pinterest" | "unsplash">("google");
   const [searchedImages, setSearchedImages] = useState<any[]>([]);
   const [isSearchingImages, setIsSearchingImages] = useState(false);
+  const [showCreateImagePicker, setShowCreateImagePicker] = useState(false);
   const [isLoadingAI, setIsLoadingAI] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+
+  // Change Image Modal State (for existing cards in Collection / Review)
+  const [editingImageCard, setEditingImageCard] = useState<Flashcard | null>(null);
+  const [modalImageQuery, setModalImageQuery] = useState("");
+  const [modalImageSource, setModalImageSource] = useState<"google" | "bing" | "pinterest">("google");
+  const [modalImages, setModalImages] = useState<any[]>([]);
+  const [isLoadingModalImages, setIsLoadingModalImages] = useState(false);
+  const [isUpdatingCardImage, setIsUpdatingCardImage] = useState(false);
 
   // Review State
   const [reviewIndex, setReviewIndex] = useState(0);
@@ -194,7 +206,47 @@ export default function FlashcardsPage() {
     );
   }
 
-  // AI Autofill Trigger
+  // Fetch realistic images from Google, Pinterest, or Bing with automatic fallback
+  const fetchRealisticImages = async (
+    queryText: string,
+    preferredSource: "google" | "bing" | "pinterest" | "unsplash" = "google"
+  ) => {
+    const cleanQuery = queryText.trim();
+    if (!cleanQuery) return { images: [] as any[], sourceUsed: preferredSource };
+
+    const fallbackOrder: Array<"google" | "pinterest" | "bing" | "unsplash"> = [
+      preferredSource,
+      ...(["google", "pinterest", "bing"] as const).filter((s) => s !== preferredSource),
+    ];
+
+    for (const src of fallbackOrder) {
+      try {
+        const response = await fetch(
+          `/api/image-picker?query=${encodeURIComponent(cleanQuery)}&source=${src}&tab=IMAGES&count=12`
+        );
+        const data = await response.json();
+        if (data?.success && Array.isArray(data.images) && data.images.length > 0) {
+          return { images: data.images, sourceUsed: src };
+        }
+      } catch {
+        // Try next source
+      }
+    }
+
+    return { images: [] as any[], sourceUsed: preferredSource };
+  };
+
+  const handleImageFallback = (e: React.SyntheticEvent<HTMLImageElement>, rawUrl?: string) => {
+    const imgEl = e.currentTarget;
+    if (!rawUrl) return;
+    const proxied = `/api/image-proxy?url=${encodeURIComponent(rawUrl)}`;
+    if (!imgEl.dataset.proxied && !imgEl.src.includes("/api/image-proxy")) {
+      imgEl.dataset.proxied = "1";
+      imgEl.src = proxied;
+    }
+  };
+
+  // AI Autofill Trigger + Auto-fetch realistic picture
   const handleAIFill = async () => {
     if (!word.trim()) {
       toast({
@@ -207,7 +259,11 @@ export default function FlashcardsPage() {
 
     setIsLoadingAI(true);
     try {
-      const res = await generateFlashcardContent({ word, context });
+      const [res, imgResult] = await Promise.all([
+        generateFlashcardContent({ word, context }),
+        !imageUrl ? fetchRealisticImages(word, imageSearchSource) : Promise.resolve(null),
+      ]);
+
       if (res.card) {
         setDefinition(res.card.definition);
         setTranslation(res.card.translation);
@@ -216,9 +272,18 @@ export default function FlashcardsPage() {
         if (res.card.pronunciation) setPronunciation(res.card.pronunciation);
         // @ts-ignore
         if (res.card.emoji) setEmoji(res.card.emoji);
+      }
+
+      if (imgResult && imgResult.images.length > 0) {
+        setSearchedImages(imgResult.images);
+        setImageUrl(imgResult.images[0].url || imgResult.images[0].thumb || "");
+        setImageSearchSource(imgResult.sourceUsed);
+      }
+
+      if (res.card) {
         toast({
           title: "AI Analysis Complete",
-          description: `Auto-filled details for "${word}"`,
+          description: `Auto-filled details and realistic picture for "${word}"`,
         });
       }
     } catch (err) {
@@ -282,6 +347,7 @@ export default function FlashcardsPage() {
       setImageUrl("");
       setImageSearchQuery("");
       setSearchedImages([]);
+      setShowCreateImagePicker(false);
       setActiveTab("collection");
     } catch (err: any) {
       console.error("Failed to create card:", err);
@@ -303,27 +369,25 @@ export default function FlashcardsPage() {
   }, [word]);
 
   // Dynamic web image search handler
-  const handleWebImageSearch = async () => {
+  const handleWebImageSearch = async (autoSelectFirst = false) => {
     if (!imageSearchQuery.trim()) return;
     setIsSearchingImages(true);
     try {
-      const response = await fetch(`/api/image-picker?query=${encodeURIComponent(imageSearchQuery.trim())}&source=${imageSearchSource}&tab=IMAGES&count=12`);
-      const data = await response.json();
-      if (data.success && data.images) {
-        setSearchedImages(data.images);
-        if (data.images.length === 0) {
-          toast({
-            variant: "destructive",
-            title: "No Images Found",
-            description: `Could not find any images for "${imageSearchQuery}" on ${imageSearchSource}.`,
-          });
+      const { images, sourceUsed } = await fetchRealisticImages(imageSearchQuery.trim(), imageSearchSource);
+      if (images.length > 0) {
+        setSearchedImages(images);
+        if (autoSelectFirst && !imageUrl) {
+          setImageUrl(images[0].url || images[0].thumb || "");
+        }
+        if (sourceUsed !== imageSearchSource) {
+          setImageSearchSource(sourceUsed);
         }
       } else {
         setSearchedImages([]);
         toast({
           variant: "destructive",
-          title: "Search Failed",
-          description: data.error || `Failed to search images on ${imageSearchSource}.`,
+          title: "No Images Found",
+          description: `Could not find realistic images for "${imageSearchQuery}".`,
         });
       }
     } catch (err) {
@@ -339,9 +403,72 @@ export default function FlashcardsPage() {
     }
   };
 
+  // Cycle to next realistic image in Create tab
+  const handleCycleCreateImage = async () => {
+    if (searchedImages.length > 1) {
+      const currentIdx = searchedImages.findIndex((img) => (img.url || img.thumb) === imageUrl);
+      const nextIdx = currentIdx >= 0 ? (currentIdx + 1) % searchedImages.length : 0;
+      const nextImg = searchedImages[nextIdx];
+      setImageUrl(nextImg.url || nextImg.thumb || "");
+      return;
+    }
+    setShowCreateImagePicker(true);
+    if (imageSearchQuery.trim()) {
+      await handleWebImageSearch(true);
+    }
+  };
+
+  // Modal Image Search for existing cards
+  const searchModalImages = async (queryText: string, source: "google" | "bing" | "pinterest") => {
+    if (!queryText.trim()) return;
+    setIsLoadingModalImages(true);
+    try {
+      const { images } = await fetchRealisticImages(queryText.trim(), source);
+      setModalImages(images);
+    } finally {
+      setIsLoadingModalImages(false);
+    }
+  };
+
+  const openChangeImageModal = (card: Flashcard, e?: React.SyntheticEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    setEditingImageCard(card);
+    setModalImageQuery(card.word);
+    setModalImageSource("google");
+    setModalImages([]);
+    searchModalImages(card.word, "google");
+  };
+
+  const handleUpdateCardImage = async (newUrl: string) => {
+    if (!editingImageCard || !firestore || !user) return;
+    setIsUpdatingCardImage(true);
+    try {
+      await updateDoc(doc(firestore, `users/${user.uid}/flashcards`, editingImageCard.id), {
+        imageUrl: newUrl,
+      });
+      toast({
+        title: "Image Updated!",
+        description: `Updated realistic picture for "${editingImageCard.word}".`,
+      });
+      setEditingImageCard(null);
+    } catch (err) {
+      console.error("Failed to update card image:", err);
+      toast({
+        variant: "destructive",
+        title: "Update Failed",
+        description: "Could not update the card image. Please try again.",
+      });
+    } finally {
+      setIsUpdatingCardImage(false);
+    }
+  };
+
   // Re-trigger search when engine source changes and query is present
   useEffect(() => {
-    if (imageSearchQuery.trim()) {
+    if (imageSearchQuery.trim() && showCreateImagePicker) {
       handleWebImageSearch();
     }
   }, [imageSearchSource]);
@@ -427,17 +554,23 @@ export default function FlashcardsPage() {
     });
     container.appendChild(dateRow);
 
+    // Realistic Picture Banner (if any)
+    if (card.imageUrl) {
+      const imgEl = document.createElement("img");
+      imgEl.src = card.imageUrl.startsWith("http")
+        ? `/api/image-proxy?url=${encodeURIComponent(card.imageUrl)}`
+        : card.imageUrl;
+      imgEl.crossOrigin = "anonymous";
+      imgEl.style.cssText =
+        "width:100%;height:180px;object-fit:cover;border-radius:14px;border:1px solid rgba(255,255,255,0.12);background:#030712;margin:0 0 14px 0;display:block;";
+      container.appendChild(imgEl);
+    }
+
     // Word and Emoji Row
     const wordRow = document.createElement("div");
     wordRow.style.cssText = "display:flex;align-items:center;gap:12px;margin:0 0 12px 0;";
 
-    if (card.imageUrl) {
-      const imgEl = document.createElement("img");
-      imgEl.src = card.imageUrl;
-      imgEl.crossOrigin = "anonymous";
-      imgEl.style.cssText = "width:44px;height:44px;object-fit:contain;border-radius:10px;border:1px solid rgba(255,255,255,0.1);background:#030712;";
-      wordRow.appendChild(imgEl);
-    } else if (card.emoji) {
+    if (!card.imageUrl && card.emoji) {
       const emojiEl = document.createElement("span");
       emojiEl.style.cssText = "font-size:36px;user-select:none;";
       // @ts-ignore
@@ -695,20 +828,38 @@ export default function FlashcardsPage() {
 
                         <div className="flex flex-col items-center justify-center gap-3 md:gap-4 w-full my-auto select-text">
                           {dueCards[reviewIndex].imageUrl ? (
-                            <div className="w-32 h-32 md:w-40 md:h-40 lg:w-44 lg:h-44 rounded-3xl overflow-hidden border border-slate-700/80 bg-slate-950 flex items-center justify-center shadow-2xl select-none animate-in zoom-in duration-300">
+                            <div className="relative group w-40 h-32 md:w-52 md:h-40 lg:w-60 lg:h-44 rounded-3xl overflow-hidden border border-slate-700/80 bg-slate-950 flex items-center justify-center shadow-2xl select-none animate-in zoom-in duration-300">
                               <img
                                 src={dueCards[reviewIndex].imageUrl}
                                 alt={dueCards[reviewIndex].word}
-                                className="object-contain max-h-full max-w-full"
+                                onError={(e) => handleImageFallback(e, dueCards[reviewIndex].imageUrl)}
+                                className="object-cover w-full h-full"
                               />
+                              <button
+                                type="button"
+                                onClick={(e) => openChangeImageModal(dueCards[reviewIndex], e)}
+                                className="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-slate-950/85 hover:bg-indigo-600 text-[10px] font-bold text-white border border-white/15 flex items-center gap-1 shadow-md transition-colors"
+                                title="Change card image"
+                              >
+                                <RefreshCw className="h-3 w-3" /> Change
+                              </button>
                             </div>
                           ) : (
-                            /* @ts-ignore */
-                            dueCards[reviewIndex].emoji && (
-                              <span className="text-7xl md:text-8xl lg:text-9xl select-none animate-bounce drop-shadow-xl">
-                                {dueCards[reviewIndex].emoji}
-                              </span>
-                            )
+                            <div className="flex flex-col items-center gap-2">
+                              {/* @ts-ignore */}
+                              {dueCards[reviewIndex].emoji && (
+                                <span className="text-7xl md:text-8xl lg:text-9xl select-none animate-bounce drop-shadow-xl">
+                                  {dueCards[reviewIndex].emoji}
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={(e) => openChangeImageModal(dueCards[reviewIndex], e)}
+                                className="px-3 py-1 rounded-full bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 text-[11px] font-bold flex items-center gap-1.5 transition-colors"
+                              >
+                                <ImageIcon className="h-3.5 w-3.5" /> Add Realistic Picture
+                              </button>
+                            </div>
                           )}
                           <h2 className="text-5xl md:text-6xl lg:text-7xl font-black leading-tight tracking-wide px-4 bg-gradient-to-r from-amber-200 via-amber-300 to-yellow-400 bg-clip-text text-transparent capitalize text-center drop-shadow-md">
                             {dueCards[reviewIndex].word}
@@ -987,34 +1138,57 @@ export default function FlashcardsPage() {
 
                 {/* Web Image Selector Section */}
                 <div className="space-y-3 border-t border-slate-850/60 pt-4 text-left select-none">
-                  <Label className="text-xs font-bold text-slate-400 flex justify-between items-center">
-                    <span>Card Illustration Image (Web Search)</span>
+                  <Label className="text-xs font-bold text-slate-400 flex flex-wrap justify-between items-center gap-2">
+                    <span>Realistic Picture (Google, Pinterest &amp; Bing)</span>
                     {imageUrl && (
-                      <button
-                        type="button"
-                        onClick={() => setImageUrl("")}
-                        className="text-[10px] text-rose-400 hover:underline hover:text-rose-300 font-extrabold uppercase tracking-wide"
-                      >
-                        Remove Image
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={handleCycleCreateImage}
+                          className="text-[10px] text-indigo-400 hover:underline hover:text-indigo-300 font-extrabold uppercase tracking-wide flex items-center gap-1"
+                        >
+                          <RefreshCw className="h-3 w-3" />
+                          {searchedImages.length > 1 ? "Next Photo" : "Change Image"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowCreateImagePicker((prev) => !prev)}
+                          className="text-[10px] text-emerald-400 hover:underline hover:text-emerald-300 font-extrabold uppercase tracking-wide"
+                        >
+                          {showCreateImagePicker ? "Hide Picker" : "Browse More"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setImageUrl("");
+                            setShowCreateImagePicker(true);
+                          }}
+                          className="text-[10px] text-rose-400 hover:underline hover:text-rose-300 font-extrabold uppercase tracking-wide"
+                        >
+                          Remove Image
+                        </button>
+                      </div>
                     )}
                   </Label>
                   
-                  {imageUrl ? (
-                    <div className="relative w-full h-32 rounded-2xl overflow-hidden border border-slate-800 bg-slate-950/40 flex items-center justify-center animate-in zoom-in duration-300">
+                  {imageUrl && (
+                    <div className="relative w-full h-44 rounded-2xl overflow-hidden border border-slate-800 bg-slate-950/60 flex items-center justify-center animate-in zoom-in duration-300">
                       <img
                         src={imageUrl}
                         alt="Selected flashcard illustration"
-                        className="object-contain max-h-full max-w-full p-2"
+                        onError={(e) => handleImageFallback(e, imageUrl)}
+                        className="object-cover w-full h-full"
                       />
                     </div>
-                  ) : (
+                  )}
+
+                  {(!imageUrl || showCreateImagePicker) && (
                     <div className="space-y-3">
                       <div className="flex flex-col sm:flex-row gap-2">
                         <div className="relative flex-1">
                           <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-500" />
                           <Input
-                            placeholder="Type terms to search illustration images on Google, Bing, Pinterest..."
+                            placeholder="Search realistic pictures on Google, Pinterest, Bing..."
                             value={imageSearchQuery}
                             onChange={(e) => setImageSearchQuery(e.target.value)}
                             className="bg-slate-950 border-slate-850 pl-10 h-11 rounded-xl text-white text-xs"
@@ -1028,7 +1202,7 @@ export default function FlashcardsPage() {
                         </div>
                         <Button
                           type="button"
-                          onClick={handleWebImageSearch}
+                          onClick={() => handleWebImageSearch(false)}
                           disabled={isSearchingImages || !imageSearchQuery.trim()}
                           className="bg-indigo-650 hover:bg-indigo-600 text-white rounded-xl h-11 px-5 text-xs font-bold shrink-0 flex items-center gap-1.5"
                         >
@@ -1039,11 +1213,14 @@ export default function FlashcardsPage() {
                       
                       {/* Search source tabs */}
                       <div className="flex gap-1 bg-slate-950/60 p-1 rounded-xl border border-slate-900 w-fit">
-                        {(["unsplash", "google", "bing", "pinterest"] as const).map((source) => (
+                        {(["google", "pinterest", "bing", "unsplash"] as const).map((source) => (
                           <button
                             key={source}
                             type="button"
-                            onClick={() => setImageSearchSource(source)}
+                            onClick={() => {
+                              setShowCreateImagePicker(true);
+                              setImageSearchSource(source);
+                            }}
                             className={cn(
                               "px-3 py-1.5 text-[9px] font-black uppercase tracking-wider rounded-lg transition-all",
                               imageSearchSource === source
@@ -1063,12 +1240,19 @@ export default function FlashcardsPage() {
                             <button
                               key={idx}
                               type="button"
-                              onClick={() => setImageUrl(img.url)}
-                              className="relative aspect-square rounded-xl overflow-hidden border border-slate-850 bg-slate-900 hover:border-indigo-500/70 hover:scale-[1.03] transition-all group flex items-center justify-center shadow"
+                              onClick={() => {
+                                setImageUrl(img.url || img.thumb || "");
+                                setShowCreateImagePicker(false);
+                              }}
+                              className={cn(
+                                "relative aspect-square rounded-xl overflow-hidden border bg-slate-900 hover:border-indigo-500/70 hover:scale-[1.03] transition-all group flex items-center justify-center shadow",
+                                (img.url || img.thumb) === imageUrl ? "border-indigo-500 ring-2 ring-indigo-500" : "border-slate-850"
+                              )}
                             >
                               <img
                                 src={img.thumb || img.url}
                                 alt={img.title || "Search result"}
+                                onError={(e) => handleImageFallback(e, img.thumb || img.url)}
                                 className="object-cover w-full h-full group-hover:scale-105 transition-transform"
                                 loading="lazy"
                               />
@@ -1136,16 +1320,26 @@ export default function FlashcardsPage() {
                       </div>
 
                       <div className="my-4 space-y-3">
+                        {card.imageUrl && (
+                          <div className="relative w-full h-36 rounded-xl overflow-hidden border border-slate-800 bg-slate-950 flex items-center justify-center select-none group">
+                            <img
+                              src={card.imageUrl}
+                              alt={card.word}
+                              onError={(e) => handleImageFallback(e, card.imageUrl)}
+                              className="object-cover w-full h-full"
+                            />
+                            <button
+                              type="button"
+                              onClick={(e) => openChangeImageModal(card, e)}
+                              className="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-slate-950/85 hover:bg-indigo-600 text-[10px] font-bold text-white border border-white/15 flex items-center gap-1 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-all shadow"
+                              title="Change image"
+                            >
+                              <RefreshCw className="h-3 w-3" /> Change
+                            </button>
+                          </div>
+                        )}
                         <h3 className="text-2xl font-black text-white tracking-wide truncate flex items-center gap-2">
-                          {card.imageUrl ? (
-                            <div className="w-8 h-8 rounded-lg overflow-hidden border border-slate-800 bg-slate-950 flex items-center justify-center shrink-0 select-none">
-                              <img
-                                src={card.imageUrl}
-                                alt={card.word}
-                                className="object-contain max-h-full max-w-full"
-                              />
-                            </div>
-                          ) : (
+                          {!card.imageUrl && (
                             /* @ts-ignore */
                             card.emoji && <span className="text-2xl shrink-0 select-none">{card.emoji}</span>
                           )}
@@ -1174,6 +1368,16 @@ export default function FlashcardsPage() {
 
                       <div className="flex gap-2 border-t border-slate-850/80 pt-3.5 mt-2 justify-end">
                         <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={(e) => openChangeImageModal(card, e)}
+                          className="h-8 px-2.5 text-indigo-300 hover:text-white hover:bg-indigo-500/20 rounded-lg text-[11px] font-bold gap-1 mr-auto"
+                          title="Change realistic picture"
+                        >
+                          <RefreshCw className="h-3.5 w-3.5" />
+                          <span>Change Image</span>
+                        </Button>
+                        <Button
                           size="icon"
                           variant="ghost"
                           onClick={() => handleExportJpg(card)}
@@ -1200,6 +1404,108 @@ export default function FlashcardsPage() {
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* Change Card Image Modal (Google / Pinterest / Bing) */}
+      <Dialog open={!!editingImageCard} onOpenChange={(open) => !open && setEditingImageCard(null)}>
+        <DialogContent className="bg-slate-950 border border-slate-800 text-white rounded-3xl max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-black text-amber-300 capitalize flex items-center gap-2">
+              <ImageIcon className="h-5 w-5 text-indigo-400" />
+              Change Image for &ldquo;{editingImageCard?.word}&rdquo;
+            </DialogTitle>
+            <DialogDescription className="text-slate-400 text-xs sm:text-sm">
+              Pick a realistic picture from Google, Pinterest, or Bing, or search with custom terms.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 pt-2">
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="relative flex-1">
+                <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-500" />
+                <Input
+                  value={modalImageQuery}
+                  onChange={(e) => setModalImageQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      searchModalImages(modalImageQuery, modalImageSource);
+                    }
+                  }}
+                  placeholder="Search realistic picture..."
+                  className="bg-slate-900 border-slate-800 pl-10 h-11 rounded-xl text-white text-sm"
+                />
+              </div>
+              <Button
+                type="button"
+                onClick={() => searchModalImages(modalImageQuery, modalImageSource)}
+                disabled={isLoadingModalImages || !modalImageQuery.trim()}
+                className="bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl h-11 px-5 font-bold shrink-0"
+              >
+                {isLoadingModalImages ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : <Search className="h-4 w-4 mr-1.5" />}
+                Search
+              </Button>
+            </div>
+
+            <div className="flex gap-1.5 bg-slate-900/70 p-1 rounded-xl border border-slate-800 w-fit">
+              {(["google", "pinterest", "bing"] as const).map((src) => (
+                <button
+                  key={src}
+                  type="button"
+                  onClick={() => {
+                    setModalImageSource(src);
+                    searchModalImages(modalImageQuery, src);
+                  }}
+                  className={cn(
+                    "px-3 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all",
+                    modalImageSource === src
+                      ? "bg-indigo-600 text-white shadow"
+                      : "text-slate-400 hover:text-white"
+                  )}
+                >
+                  {src}
+                </button>
+              ))}
+            </div>
+
+            {isLoadingModalImages ? (
+              <div className="flex flex-col items-center justify-center py-12 gap-3 text-slate-400">
+                <Loader2 className="h-8 w-8 animate-spin text-indigo-400" />
+                <span className="text-xs font-semibold">Finding realistic pictures...</span>
+              </div>
+            ) : modalImages.length > 0 ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[340px] overflow-y-auto p-1">
+                {modalImages.map((img: any, idx: number) => {
+                  const candidateUrl = img.url || img.thumb || "";
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      disabled={isUpdatingCardImage}
+                      onClick={() => handleUpdateCardImage(candidateUrl)}
+                      className={cn(
+                        "relative aspect-square rounded-xl overflow-hidden border bg-slate-900 hover:border-indigo-400 hover:scale-[1.03] transition-all group",
+                        candidateUrl === editingImageCard?.imageUrl ? "border-indigo-500 ring-2 ring-indigo-500" : "border-slate-800"
+                      )}
+                    >
+                      <img
+                        src={img.thumb || img.url}
+                        alt={img.title || editingImageCard?.word || "Picture option"}
+                        onError={(e) => handleImageFallback(e, img.thumb || img.url)}
+                        className="object-cover w-full h-full"
+                        loading="lazy"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="text-center py-10 text-slate-500 text-sm">
+                No images found. Try another keyword or switch between Google, Pinterest, and Bing.
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
