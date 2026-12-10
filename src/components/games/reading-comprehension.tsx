@@ -19,7 +19,7 @@ import {
 } from "@/ai/flows/generate-reading-comprehension";
 import { Loader2, Sparkles,
   ArrowLeft,
-  XOctagon, Check, X, ThumbsUp, Repeat, Maximize, Minimize } from "lucide-react";
+  XOctagon, Check, X, ThumbsUp, Repeat, Maximize, Minimize, BookOpen, Trophy } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "../ui/badge";
 import { cn } from "@/lib/utils";
@@ -37,6 +37,8 @@ export function ReadingComprehension({ slug, onToggleFullscreen }: { slug: strin
   const [isCorrect, setIsCorrect] = React.useState<boolean | null>(null);
   const [difficulty, setDifficulty] = React.useState<SkillLevel | null>(null);
   const [usedTopics, setUsedTopics] = React.useState<string[]>([]);
+  const [score, setScore] = React.useState(0);
+  const [passagesRead, setPassagesRead] = React.useState(0);
   const [isFullscreen, setIsFullscreen] = React.useState(false);
   const { toast } = useToast();
   const game = getGameBySlug(slug);
@@ -78,6 +80,10 @@ export function ReadingComprehension({ slug, onToggleFullscreen }: { slug: strin
     if (!exercise || !selectedOption) return;
     const correct = selectedOption === exercise.correctAnswer;
     setIsCorrect(correct);
+    setPassagesRead((prev) => prev + 1);
+    if (correct) {
+      setScore((prev) => prev + 1);
+    }
     setGameState("answered");
   };
 
@@ -142,40 +148,53 @@ export function ReadingComprehension({ slug, onToggleFullscreen }: { slug: strin
         </div>
       </CardHeader>
       <CardContent className={cn(
-        "grow shrink-0 flex flex-col items-center p-3 sm:p-6 w-full max-w-5xl mx-auto",
-        isActivePlay ? "justify-start" : "justify-center"
+        "grow shrink-0 flex flex-col items-stretch px-4 sm:px-8 lg:px-12 py-3 sm:py-6 w-full",
+        isActivePlay ? "justify-center" : "justify-center"
       )}>
         {gameState === "idle" && (
-          <div className="my-auto flex flex-col items-center gap-4 w-full max-w-md text-center py-6">
-            <p className={cn("text-muted-foreground", isFullscreen ? "text-xl sm:text-2xl" : "text-sm sm:text-base")}>Ready to sharpen your comprehension?</p>
-            <div className="flex flex-col sm:flex-row gap-3 w-full justify-center">
-              <Button onClick={() => setGameState('instructions')} size={isFullscreen ? "lg" : "default"} className={cn("bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-black h-12 sm:h-14 px-6 text-sm sm:text-base rounded-2xl shadow-lg", isFullscreen && "h-16 px-10 text-xl")}>
-                <Sparkles className="mr-2 h-5 w-5" />
-                Start Reading
-              </Button>
+          <div className="my-auto flex flex-col items-center gap-6 w-full text-center py-6">
+            <div className="w-full rounded-2xl border border-border/20 bg-muted/20 p-6 sm:p-10 flex flex-col items-center gap-5">
+              <p className={cn("text-muted-foreground max-w-2xl", isFullscreen ? "text-xl sm:text-2xl" : "text-sm sm:text-lg")}>
+                Ready to sharpen your comprehension? Read engaging passages, analyze key details, and test your understanding across multiple difficulty tiers.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto justify-center">
+                <Button onClick={() => setGameState('instructions')} size={isFullscreen ? "lg" : "default"} className={cn("bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-black h-12 sm:h-14 px-8 text-sm sm:text-base rounded-2xl shadow-lg", isFullscreen && "h-16 px-12 text-xl")}>
+                  <Sparkles className="mr-2 h-5 w-5" />
+                  Start Reading
+                </Button>
+              </div>
             </div>
           </div>
         )}
         {gameState === "instructions" && (
              <div className={cn(
-                 "my-auto flex flex-col items-center justify-center gap-4 text-center bg-muted/50 rounded-2xl mx-auto border border-border/20 shadow-inner w-full max-w-lg p-5 sm:p-8",
-                 isFullscreen && "max-w-2xl p-8 sm:p-12"
+                 "my-auto flex flex-col items-stretch justify-center gap-5 text-center bg-muted/40 rounded-2xl border border-border/20 shadow-inner w-full p-5 sm:p-8",
+                 isFullscreen && "p-8 sm:p-10"
              )}>
-                <h3 className={cn("font-bold text-center", isFullscreen ? "text-2xl sm:text-3xl" : "text-lg sm:text-xl")}>How to Play</h3>
-                <div className={cn("text-left space-y-3 text-muted-foreground", isFullscreen ? "text-base sm:text-lg" : "text-xs sm:text-sm")}>
-                    <p>1. Carefully read the text passage provided.</p>
-                    <p>2. Analyze the context to answer the deep comprehension question.</p>
-                    <p>3. Confirm your understanding to advance through the levels.</p>
+                <h3 className={cn("font-black uppercase tracking-tight text-center", isFullscreen ? "text-2xl sm:text-3xl" : "text-lg sm:text-2xl")}>How to Play</h3>
+                <div className={cn("grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-5 text-left text-muted-foreground", isFullscreen ? "text-base sm:text-lg" : "text-xs sm:text-sm")}>
+                    <div className="bg-background/60 p-4 sm:p-5 rounded-xl border border-border/20 space-y-1.5">
+                      <span className="text-[11px] font-mono uppercase tracking-widest text-purple-400 font-bold">Step 01</span>
+                      <p className="font-semibold text-foreground">Carefully read the text passage provided in the reading panel.</p>
+                    </div>
+                    <div className="bg-background/60 p-4 sm:p-5 rounded-xl border border-border/20 space-y-1.5">
+                      <span className="text-[11px] font-mono uppercase tracking-widest text-cyan-400 font-bold">Step 02</span>
+                      <p className="font-semibold text-foreground">Analyze the context to answer the comprehension question.</p>
+                    </div>
+                    <div className="bg-background/60 p-4 sm:p-5 rounded-xl border border-border/20 space-y-1.5">
+                      <span className="text-[11px] font-mono uppercase tracking-widest text-emerald-400 font-bold">Step 03</span>
+                      <p className="font-semibold text-foreground">Confirm your understanding to advance through the levels.</p>
+                    </div>
                 </div>
-                <div className="self-center mt-4 sm:mt-6 w-full">
+                <div className="self-center mt-2 w-full">
                     <p className="text-muted-foreground font-black uppercase tracking-wider text-center mb-3 text-xs sm:text-sm">Choose Mission Level</p>
-                    <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-4 justify-center w-full">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4 w-full">
                         {["beginner", "intermediate", "advanced"].map(level => (
-                            <Button key={level} onClick={() => handleStartGame(level as SkillLevel)} size="lg" variant="outline" className="flex-1 font-black uppercase h-11 sm:h-14 rounded-xl border-2 hover:bg-primary/10 text-xs sm:text-sm">{level}</Button>
+                            <Button key={level} onClick={() => handleStartGame(level as SkillLevel)} size="lg" variant="outline" className="font-black uppercase h-12 sm:h-14 rounded-xl border-2 hover:bg-primary/10 text-xs sm:text-base">{level}</Button>
                         ))}
                     </div>
                 </div>
-                <Button variant="ghost" onClick={() => setGameState('idle')} className="mt-2 text-xs">Back</Button>
+                <Button variant="ghost" onClick={() => setGameState('idle')} className="mt-1 text-xs self-center">Back</Button>
             </div>
         )}
         {gameState === "loading" && (
@@ -185,57 +204,86 @@ export function ReadingComprehension({ slug, onToggleFullscreen }: { slug: strin
           </div>
         )}
         {(gameState === "playing" || gameState === "answered") && exercise && (
-          <div className="space-y-4 sm:space-y-5 text-left w-full max-w-3xl mx-auto">
-            <div className={cn(
-                "w-full h-auto rounded-2xl border-2 p-4 sm:p-6 bg-muted/20 backdrop-blur-sm shadow-inner",
-                isFullscreen && "p-6 sm:p-8"
-            )}>
-                <p className={cn(
-                    "whitespace-pre-line break-words leading-relaxed text-foreground font-medium",
-                    isFullscreen ? "text-lg sm:text-2xl" : "text-sm sm:text-base"
-                )}>{exercise.passage}</p>
-            </div>
-            
-            <p className={cn("font-black text-primary uppercase tracking-wider break-words text-sm sm:text-lg md:text-xl", isFullscreen && "text-xl sm:text-2xl")}>
-                {exercise.question}
-            </p>
-
-            <div className="grid grid-cols-1 gap-2.5 sm:gap-3">
-              {exercise.options.map((option) => (
-                <Button
-                  key={option}
-                  variant={getButtonVariant(option)}
-                  className={cn(
-                    "w-full h-auto min-h-[2.75rem] whitespace-normal break-words justify-start text-left py-3 px-4 sm:py-3.5 sm:px-5 border-2 transition-all duration-300 shadow-sm rounded-xl text-xs sm:text-sm leading-snug",
-                    {
-                    "bg-green-500 hover:bg-green-600 text-white border-green-400 font-bold": gameState === 'answered' && option === exercise.correctAnswer,
-                    "ring-2 ring-primary": gameState === 'playing' && selectedOption === option
-                  })}
-                  onClick={() => gameState === 'playing' && setSelectedOption(option)}
-                  disabled={gameState === 'answered'}
-                >
-                  {gameState === 'answered' && option === exercise.correctAnswer && <Check className="mr-2 sm:mr-3 h-4 w-4 shrink-0" />}
-                  {gameState === 'answered' && option !== exercise.correctAnswer && selectedOption === option && <X className="mr-2 sm:mr-3 h-4 w-4 shrink-0" />}
-                  <span className="flex-1 break-words">{option}</span>
-                </Button>
-              ))}
+          <div className="flex-1 flex flex-col justify-center gap-4 sm:gap-6 w-full">
+            {/* Telemetry Strip */}
+            <div className="grid grid-cols-3 gap-2 sm:gap-4 w-full shrink-0">
+              <div className="rounded-xl bg-muted/25 border border-border/20 px-3 py-2 sm:px-5 sm:py-2.5 flex items-center justify-between">
+                <span className="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-muted-foreground">Topic</span>
+                <span className="text-xs sm:text-sm font-black text-foreground truncate ml-2">{exercise.topic}</span>
+              </div>
+              <div className="rounded-xl bg-muted/25 border border-border/20 px-3 py-2 sm:px-5 sm:py-2.5 flex items-center justify-between">
+                <span className="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-muted-foreground">Passages</span>
+                <span className="text-xs sm:text-base font-black text-foreground">{passagesRead + (gameState === "playing" ? 1 : 0)}</span>
+              </div>
+              <div className="rounded-xl bg-muted/25 border border-emerald-500/20 px-3 py-2 sm:px-5 sm:py-2.5 flex items-center justify-between">
+                <span className="text-[10px] sm:text-xs font-mono uppercase tracking-wider text-emerald-400 flex items-center gap-1">
+                  <Trophy className="h-3.5 w-3.5" /> Score
+                </span>
+                <span className="text-xs sm:text-base font-black text-emerald-300">{score}</span>
+              </div>
             </div>
 
-            {gameState === 'answered' && (
-                <Alert variant={isCorrect ? "default" : "destructive"} className="border-2 rounded-2xl shadow-lg p-4 sm:p-6">
-                    <ThumbsUp className="text-primary h-5 w-5" />
-                    <AlertTitle className="font-black tracking-tight uppercase text-sm sm:text-base mb-1">
-                        {isCorrect ? "INSIGHTFUL!" : "RE-READ REQUIRED!"}
-                    </AlertTitle>
-                    <AlertDescription className="text-xs sm:text-sm leading-relaxed break-words">
-                       {isCorrect ? "You've correctly interpreted the passage." : `The correct answer was: ${exercise.correctAnswer}`}
-                    </AlertDescription>
-                </Alert>
-            )}
+            {/* Full-Width 2-Column Split Workspace */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 flex-1 items-stretch">
+              {/* Left Column: Reading Passage */}
+              <div className={cn(
+                  "lg:col-span-6 w-full rounded-2xl border-2 p-5 sm:p-7 bg-muted/20 backdrop-blur-sm shadow-inner flex flex-col justify-center",
+                  isFullscreen && "p-6 sm:p-9"
+              )}>
+                  <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-purple-400 font-bold mb-3">
+                    <BookOpen className="h-4 w-4" /> Reading Passage
+                  </div>
+                  <p className={cn(
+                      "whitespace-pre-line break-words leading-relaxed text-foreground font-medium",
+                      isFullscreen ? "text-lg sm:text-2xl lg:text-[1.65rem]" : "text-sm sm:text-lg lg:text-xl"
+                  )}>{exercise.passage}</p>
+              </div>
+
+              {/* Right Column: Question, Options & Feedback */}
+              <div className="lg:col-span-6 flex flex-col justify-center gap-4 text-left">
+                <p className={cn("font-black text-primary uppercase tracking-wider break-words text-base sm:text-xl lg:text-2xl", isFullscreen && "text-xl sm:text-2xl lg:text-3xl")}>
+                    {exercise.question}
+                </p>
+
+                <div className="grid grid-cols-1 gap-2.5 sm:gap-3">
+                  {exercise.options.map((option) => (
+                    <Button
+                      key={option}
+                      variant={getButtonVariant(option)}
+                      className={cn(
+                        "w-full h-auto min-h-[3.25rem] whitespace-normal break-words justify-start text-left py-3.5 px-4 sm:py-4 sm:px-6 border-2 transition-all duration-300 shadow-sm rounded-xl leading-snug",
+                        isFullscreen ? "text-base sm:text-lg" : "text-sm sm:text-base",
+                        {
+                        "bg-green-500 hover:bg-green-600 text-white border-green-400 font-bold": gameState === 'answered' && option === exercise.correctAnswer,
+                        "ring-2 ring-primary": gameState === 'playing' && selectedOption === option
+                      })}
+                      onClick={() => gameState === 'playing' && setSelectedOption(option)}
+                      disabled={gameState === 'answered'}
+                    >
+                      {gameState === 'answered' && option === exercise.correctAnswer && <Check className="mr-2 sm:mr-3 h-5 w-5 shrink-0" />}
+                      {gameState === 'answered' && option !== exercise.correctAnswer && selectedOption === option && <X className="mr-2 sm:mr-3 h-5 w-5 shrink-0" />}
+                      <span className="flex-1 break-words">{option}</span>
+                    </Button>
+                  ))}
+                </div>
+
+                {gameState === 'answered' && (
+                    <Alert variant={isCorrect ? "default" : "destructive"} className="border-2 rounded-2xl shadow-lg p-4 sm:p-6">
+                        <ThumbsUp className="text-primary h-5 w-5" />
+                        <AlertTitle className="font-black tracking-tight uppercase text-sm sm:text-base mb-1">
+                            {isCorrect ? "INSIGHTFUL!" : "RE-READ REQUIRED!"}
+                        </AlertTitle>
+                        <AlertDescription className="text-xs sm:text-sm leading-relaxed break-words">
+                           {isCorrect ? "You've correctly interpreted the passage." : `The correct answer was: ${exercise.correctAnswer}`}
+                        </AlertDescription>
+                    </Alert>
+                )}
+              </div>
+            </div>
           </div>
         )}
       </CardContent>
-      <CardFooter className="relative z-20 flex flex-col sm:flex-row justify-between items-center gap-3 p-4 sm:p-6 border-t border-border/10 w-full shrink-0 pointer-events-auto">
+      <CardFooter className="relative z-20 flex flex-col sm:flex-row justify-between items-center gap-3 px-4 sm:px-8 lg:px-12 py-3 sm:py-5 border-t border-border/10 w-full shrink-0 pointer-events-auto">
         <Button variant="outline" asChild className="w-full sm:w-auto h-11 sm:h-12 px-6 rounded-xl font-bold cursor-pointer">
           <Link href="/games">Exit Game</Link>
         </Button>

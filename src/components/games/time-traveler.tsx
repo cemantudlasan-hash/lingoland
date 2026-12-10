@@ -158,36 +158,49 @@ export function TimeTraveler({ slug, onToggleFullscreen }: { slug: string; onTog
       switch(gameState) {
           case 'idle':
               return (
-                <div className="flex flex-col items-center gap-4">
-                    <p className={cn("text-muted-foreground", isFullscreen ? "text-3xl" : "text-base")}>Solve temporal word problems to navigate the timeline.</p>
-                    <Button onClick={() => setGameState('instructions')} size={isFullscreen ? "lg" : "default"} className={cn("bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-black shadow-xl", isFullscreen && "h-20 px-16 text-3xl rounded-3xl")}>
-                    <Sparkles className={cn("mr-3", isFullscreen ? "h-10 w-10" : "h-5 w-5")} />
-                    Enter Time Vortex
-                    </Button>
+                <div className="w-full flex-1 flex flex-col items-center justify-center">
+                    <div className="w-full flex flex-col items-center justify-center gap-6 text-center p-6 sm:p-10 lg:p-14 rounded-3xl bg-gradient-to-br from-purple-500/10 via-card/60 to-indigo-500/10 border border-primary/20 shadow-xl backdrop-blur-md">
+                        <p className={cn("text-muted-foreground font-medium max-w-2xl", isFullscreen ? "text-2xl sm:text-3xl lg:text-4xl" : "text-base sm:text-xl lg:text-2xl")}>
+                            Solve temporal word problems to navigate the timeline.
+                        </p>
+                        <Button onClick={() => setGameState('instructions')} size={isFullscreen ? "lg" : "default"} className={cn("bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white font-black shadow-xl rounded-2xl transition-all hover:scale-[1.02]", isFullscreen ? "h-16 sm:h-20 px-10 sm:px-16 text-xl sm:text-3xl rounded-3xl" : "h-12 sm:h-14 px-8 sm:px-12 text-base sm:text-lg")}>
+                            <Sparkles className={cn("mr-3", isFullscreen ? "h-8 w-8 sm:h-10 sm:w-10" : "h-5 w-5")} />
+                            Enter Time Vortex
+                        </Button>
+                    </div>
                 </div>
               );
           case 'instructions':
               return (
                 <div className={cn(
-                    "flex flex-col items-center justify-center gap-4 text-center bg-muted/50 rounded-lg mx-auto border border-border/20 shadow-inner",
-                    isFullscreen ? "p-16 max-w-5xl" : "p-8 max-w-lg"
+                    "w-full flex flex-col items-center justify-center gap-6 text-center bg-muted/30 backdrop-blur-md rounded-3xl border border-primary/20 shadow-xl",
+                    isFullscreen ? "p-8 sm:p-12 lg:p-16" : "p-6 sm:p-10"
                 )}>
-                    <h3 className={cn("font-black uppercase tracking-widest text-center mb-4 text-primary", isFullscreen ? "text-4xl" : "text-xl")}>Vortex Protocol</h3>
-                    <div className={cn("text-left space-y-4 font-bold text-foreground", isFullscreen ? "text-2xl" : "text-base")}>
-                        <p>1. Analyze the temporal scenario provided (travel, events, schedules).</p>
-                        <p>2. Calculate the missing time value (Start, End, or Duration).</p>
-                        <p>3. Submit the correct timestamp to stabilize the timeline.</p>
+                    <h3 className={cn("font-black uppercase tracking-widest text-center text-primary", isFullscreen ? "text-3xl sm:text-4xl lg:text-5xl" : "text-xl sm:text-2xl lg:text-3xl")}>Vortex Protocol</h3>
+                    <div className={cn("grid grid-cols-1 md:grid-cols-3 gap-4 w-full text-left font-semibold text-foreground", isFullscreen ? "text-xl sm:text-2xl" : "text-sm sm:text-base lg:text-lg")}>
+                        <div className="p-4 sm:p-6 rounded-2xl bg-card/60 border border-border/30 shadow-sm">
+                            <span className="text-xs font-black uppercase tracking-widest text-primary block mb-1">Step 01</span>
+                            Analyze the temporal scenario provided (travel, events, schedules).
+                        </div>
+                        <div className="p-4 sm:p-6 rounded-2xl bg-card/60 border border-border/30 shadow-sm">
+                            <span className="text-xs font-black uppercase tracking-widest text-primary block mb-1">Step 02</span>
+                            Calculate the missing time value (Start, End, or Duration).
+                        </div>
+                        <div className="p-4 sm:p-6 rounded-2xl bg-card/60 border border-border/30 shadow-sm">
+                            <span className="text-xs font-black uppercase tracking-widest text-primary block mb-1">Step 03</span>
+                            Submit the correct timestamp to stabilize the timeline.
+                        </div>
                     </div>
-                    <Button onClick={() => setGameState('selecting_difficulty')} size="lg" className={cn("mt-8 bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-black", isFullscreen && "h-20 px-16 text-3xl rounded-3xl shadow-xl")}>Choose Timeline</Button>
+                    <Button onClick={() => setGameState('selecting_difficulty')} size="lg" className={cn("mt-2 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white font-black rounded-2xl shadow-xl transition-all hover:scale-[1.02]", isFullscreen ? "h-16 sm:h-20 px-12 sm:px-16 text-xl sm:text-3xl rounded-3xl" : "h-12 sm:h-14 px-10 text-base sm:text-lg")}>Choose Timeline</Button>
                 </div>
               );
           case 'selecting_difficulty':
               return (
-                <div className="flex flex-col items-center gap-8 w-full max-w-md">
-                    <p className={cn("text-muted-foreground font-black uppercase tracking-widest", isFullscreen ? "text-3xl" : "text-sm")}>Select Chrono-Tier</p>
-                    <div className="grid grid-cols-1 gap-4 w-full">
+                <div className="flex flex-col items-center justify-center gap-6 sm:gap-8 w-full flex-1">
+                    <p className={cn("text-muted-foreground font-black uppercase tracking-widest", isFullscreen ? "text-2xl sm:text-3xl" : "text-sm sm:text-base")}>Select Chrono-Tier</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 w-full">
                         {["beginner", "intermediate", "advanced"].map((level) => (
-                            <Button key={level} onClick={() => handleStartGame(level as SkillLevel)} size={isFullscreen ? "lg" : "default"} variant="outline" className={cn("h-20 text-2xl font-black uppercase tracking-widest border-4 transition-all hover:scale-105", isFullscreen && "h-24 rounded-3xl")}>
+                            <Button key={level} onClick={() => handleStartGame(level as SkillLevel)} size={isFullscreen ? "lg" : "default"} variant="outline" className={cn("h-20 sm:h-28 text-xl sm:text-2xl lg:text-3xl font-black uppercase tracking-widest border-2 rounded-2xl bg-card/60 backdrop-blur-md hover:border-primary/60 hover:bg-primary/10 transition-all hover:scale-[1.02] shadow-lg", isFullscreen && "h-28 sm:h-36 rounded-3xl text-2xl sm:text-4xl")}>
                                 {level}
                             </Button>
                         ))}
@@ -196,11 +209,11 @@ export function TimeTraveler({ slug, onToggleFullscreen }: { slug: string; onTog
               );
           case 'selecting_rounds':
               return (
-                <div className="flex flex-col items-center gap-8 w-full max-w-md">
-                    <p className={cn("text-muted-foreground font-black uppercase tracking-widest", isFullscreen ? "text-3xl" : "text-sm")}>Select Chrono Duration</p>
-                    <div className="grid grid-cols-1 gap-4 w-full">
+                <div className="flex flex-col items-center justify-center gap-6 sm:gap-8 w-full flex-1">
+                    <p className={cn("text-muted-foreground font-black uppercase tracking-widest", isFullscreen ? "text-2xl sm:text-3xl" : "text-sm sm:text-base")}>Select Chrono Duration</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 w-full">
                         {[10, 20, 30].map((rounds) => (
-                            <Button key={rounds} onClick={() => handleSelectRounds(rounds)} size={isFullscreen ? "lg" : "default"} variant="outline" className={cn("h-20 text-2xl font-black uppercase tracking-widest border-4 transition-all hover:scale-105", isFullscreen && "h-24 rounded-3xl")}>
+                            <Button key={rounds} onClick={() => handleSelectRounds(rounds)} size={isFullscreen ? "lg" : "default"} variant="outline" className={cn("h-20 sm:h-28 text-xl sm:text-2xl lg:text-3xl font-black uppercase tracking-widest border-2 rounded-2xl bg-card/60 backdrop-blur-md hover:border-primary/60 hover:bg-primary/10 transition-all hover:scale-[1.02] shadow-lg", isFullscreen && "h-28 sm:h-36 rounded-3xl text-2xl sm:text-4xl")}>
                                 {rounds} Epochs
                             </Button>
                         ))}
@@ -209,60 +222,80 @@ export function TimeTraveler({ slug, onToggleFullscreen }: { slug: string; onTog
               );
           case 'loading':
               return (
-                <div className="flex flex-col items-center justify-center gap-6">
-                    <Loader2 className={cn("animate-spin text-primary", isFullscreen ? "h-24 w-24" : "h-12 w-12")} />
-                    <p className={cn("text-muted-foreground animate-pulse", isFullscreen ? "text-3xl" : "text-lg")}>Syncing clocks across centuries...</p>
+                <div className="flex flex-col items-center justify-center gap-6 flex-1">
+                    <Loader2 className={cn("animate-spin text-primary", isFullscreen ? "h-20 w-20 sm:h-24 sm:w-24" : "h-12 w-12 sm:h-16 sm:w-16")} />
+                    <p className={cn("text-muted-foreground animate-pulse font-medium", isFullscreen ? "text-2xl sm:text-3xl" : "text-base sm:text-xl")}>Syncing clocks across centuries...</p>
                 </div>
               );
           case 'playing':
           case 'answered':
               if (!challenge) return null;
               return (
-                <div className="space-y-8 w-full max-w-5xl animate-in fade-in duration-500">
-                    <div className="flex justify-between items-center w-full text-sm font-bold text-muted-foreground uppercase mb-2">
-                        <span>Epoch: {currentRound + 1} / {roundsChoice}</span>
-                        <span>Score: {score}</span>
+                <div className="flex flex-col justify-between gap-5 sm:gap-6 w-full flex-1 animate-in fade-in duration-500">
+                    {/* Telemetry Strip */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 w-full px-4 sm:px-6 py-3 rounded-2xl bg-muted/40 backdrop-blur-md border border-border/30 shadow-sm">
+                        <div className="flex items-center gap-3">
+                            <Clock className="h-4 w-4 sm:h-5 sm:w-5 text-primary shrink-0" />
+                            <span className={cn("font-black uppercase tracking-wider text-foreground", isFullscreen ? "text-base sm:text-xl" : "text-xs sm:text-sm")}>
+                                Epoch {currentRound + 1} / {roundsChoice}
+                            </span>
+                        </div>
+                        <div className="flex-1 min-w-[120px] max-w-md hidden sm:block">
+                            <div className="w-full bg-muted h-2 rounded-full overflow-hidden">
+                                <div
+                                    className="h-full bg-gradient-to-r from-purple-500 to-indigo-500 transition-all duration-300 rounded-full"
+                                    style={{ width: `${((currentRound + 1) / roundsChoice) * 100}%` }}
+                                />
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-2 sm:gap-3">
+                            <Badge variant="outline" className="uppercase font-bold text-xs">{difficulty}</Badge>
+                            <Badge variant="secondary" className={cn("font-black", isFullscreen ? "text-base px-3 py-1" : "text-xs sm:text-sm px-2.5 py-0.5")}>
+                                Score: {score}
+                            </Badge>
+                        </div>
                     </div>
 
+                    {/* Temporal Challenge Card */}
                     <div className={cn(
-                        "p-12 rounded-[3rem] bg-muted/20 backdrop-blur-sm border-4 border-primary/20 text-center shadow-xl",
-                        isFullscreen ? "p-16 min-h-[300px]" : "p-8"
+                        "w-full flex-1 flex flex-col justify-center rounded-3xl bg-gradient-to-br from-indigo-500/10 via-card/70 to-purple-500/10 backdrop-blur-md border-2 border-primary/25 text-center shadow-xl",
+                        isFullscreen ? "p-8 sm:p-12 lg:p-16 min-h-[240px]" : "p-6 sm:p-10"
                     )}>
-                        <p className={cn("font-black uppercase tracking-[0.3em] text-primary mb-4", isFullscreen ? "text-2xl" : "text-xs")}>TEMPORAL CHALLENGE:</p>
-                        <p className={cn("font-bold italic text-white leading-relaxed", isFullscreen ? "text-[4vw]" : "text-2xl")}>"{challenge.scenario}"</p>
+                        <p className={cn("font-black uppercase tracking-[0.25em] text-primary mb-3 sm:mb-4", isFullscreen ? "text-lg sm:text-2xl" : "text-xs sm:text-sm")}>TEMPORAL CHALLENGE:</p>
+                        <p className={cn("font-bold italic text-foreground leading-relaxed break-words", isFullscreen ? "text-2xl sm:text-4xl lg:text-5xl" : "text-lg sm:text-2xl lg:text-3xl")}>&quot;{challenge.scenario}&quot;</p>
                     </div>
 
-                    <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-4 mt-8", isFullscreen && "gap-8")}>
+                    <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5 w-full", isFullscreen && "gap-5 sm:gap-6")}>
                     {challenge.options.map((option, index) => (
                         <Button
                         key={index}
                         variant={getButtonVariant(option)}
                         className={cn(
-                            "h-auto whitespace-normal justify-start text-left transition-all duration-300 shadow-lg",
-                            isFullscreen ? "py-10 px-12 text-4xl font-bold rounded-3xl border-4" : "py-4 px-6 font-bold border-2",
+                            "h-auto min-h-[60px] whitespace-normal justify-start text-left transition-all duration-300 shadow-md rounded-2xl break-words",
+                            isFullscreen ? "py-6 sm:py-8 px-6 sm:px-10 text-xl sm:text-3xl font-bold border-2" : "py-4 sm:py-5 px-5 sm:px-6 text-sm sm:text-lg font-bold border-2",
                             { "bg-green-500 hover:bg-green-600 text-white border-green-400": gameState === 'answered' && option === challenge.answer }
                         )}
                         onClick={() => gameState === 'playing' && setSelectedOption(option)}
                         disabled={gameState === 'answered'}
                         >
-                        {gameState === 'answered' && option === challenge.answer && <Check className={cn("mr-4", isFullscreen ? "h-12 w-12" : "h-6 w-6")} />}
-                        {gameState === 'answered' && option !== challenge.answer && selectedOption === option && <X className={cn("mr-4", isFullscreen ? "h-12 w-12" : "h-6 w-6")} />}
-                        {option}
+                        {gameState === 'answered' && option === challenge.answer && <Check className={cn("mr-3 shrink-0", isFullscreen ? "h-8 w-8 sm:h-10 sm:w-10" : "h-5 w-5 sm:h-6 sm:w-6")} />}
+                        {gameState === 'answered' && option !== challenge.answer && selectedOption === option && <X className={cn("mr-3 shrink-0", isFullscreen ? "h-8 w-8 sm:h-10 sm:w-10" : "h-5 w-5 sm:h-6 sm:w-6")} />}
+                        <span>{option}</span>
                         </Button>
                     ))}
                     </div>
 
                     {gameState === 'answered' && (
                         <Alert variant={isCorrect ? "default" : "destructive"} className={cn(
-                            "border-4 rounded-[2rem] shadow-2xl text-left",
-                            isFullscreen ? "p-12 mt-12" : "mt-8",
-                            isCorrect ? "bg-green-500/20 border-green-500/50 text-foreground" : "bg-red-500/20 border-red-500/50 text-foreground"
+                            "border-2 rounded-2xl shadow-xl text-left backdrop-blur-md",
+                            isFullscreen ? "p-6 sm:p-10" : "p-4 sm:p-6",
+                            isCorrect ? "bg-green-500/15 border-green-500/50 text-foreground" : "bg-red-500/15 border-red-500/50 text-foreground"
                         )}>
-                            <History className={cn("text-primary", isFullscreen ? "h-12 w-12" : "h-6 w-6")} />
-                            <AlertTitle className={cn("font-black tracking-tight uppercase", isFullscreen ? "text-4xl mb-4" : "text-xl mb-2")}>
+                            <History className={cn("text-primary", isFullscreen ? "h-8 w-8 sm:h-10 sm:w-10" : "h-5 w-5 sm:h-6 sm:w-6")} />
+                            <AlertTitle className={cn("font-black tracking-tight uppercase", isFullscreen ? "text-2xl sm:text-3xl mb-2" : "text-lg sm:text-xl mb-1")}>
                                 {isCorrect ? "TIMELINE STABILIZED!" : "CHRONO-DISRUPTION!"}
                             </AlertTitle>
-                            <AlertDescription className={cn(isFullscreen ? "text-2xl leading-relaxed" : "text-base")}>
+                            <AlertDescription className={cn(isFullscreen ? "text-lg sm:text-2xl leading-relaxed" : "text-sm sm:text-base")}>
                             {challenge.explanation}
                             </AlertDescription>
                         </Alert>
@@ -285,36 +318,38 @@ export function TimeTraveler({ slug, onToggleFullscreen }: { slug: string; onTog
               }
 
               return (
-                <div className="flex flex-col items-center gap-6 w-full max-w-md animate-in zoom-in-95 duration-500">
-                    <div className="h-24 w-24 rounded-full bg-indigo-500/10 border-4 border-indigo-500/30 flex items-center justify-center text-indigo-400 shadow-inner">
-                        <Trophy className={cn(isFullscreen ? "h-16 w-16" : "h-10 w-10")} />
-                    </div>
-                    <div className="text-center space-y-2">
-                        <h3 className={cn("font-black tracking-widest text-primary uppercase", isFullscreen ? "text-5xl" : "text-2xl")}>{title}</h3>
-                        <p className={cn("text-muted-foreground font-medium", isFullscreen ? "text-2xl" : "text-base")}>{evaluation}</p>
-                    </div>
+                <div className="flex flex-col items-center justify-center gap-6 w-full flex-1 animate-in zoom-in-95 duration-500">
+                    <div className="w-full p-6 sm:p-10 rounded-3xl bg-gradient-to-br from-indigo-500/10 via-card/70 to-purple-500/10 border border-primary/25 shadow-xl backdrop-blur-md flex flex-col items-center gap-6 text-center">
+                        <div className={cn("rounded-full bg-indigo-500/15 border-2 border-indigo-500/40 flex items-center justify-center text-indigo-400 shadow-inner", isFullscreen ? "h-28 w-28" : "h-20 w-20 sm:h-24 sm:w-24")}>
+                            <Trophy className={cn(isFullscreen ? "h-14 w-14" : "h-10 w-10 sm:h-12 sm:w-12")} />
+                        </div>
+                        <div className="space-y-2 max-w-2xl">
+                            <h3 className={cn("font-black tracking-widest text-primary uppercase", isFullscreen ? "text-3xl sm:text-5xl" : "text-2xl sm:text-3xl")}>{title}</h3>
+                            <p className={cn("text-muted-foreground font-medium", isFullscreen ? "text-xl sm:text-2xl" : "text-sm sm:text-lg")}>{evaluation}</p>
+                        </div>
 
-                    <div className="w-full bg-muted/40 rounded-3xl p-6 border border-border/20 shadow-inner text-center space-y-4">
-                        <div>
-                            <p className="text-muted-foreground text-xs font-black uppercase tracking-widest">Accuracy</p>
-                            <p className={cn("font-black text-white", isFullscreen ? "text-6xl" : "text-4xl")}>{accuracy}%</p>
+                        <div className="w-full bg-muted/40 rounded-2xl p-5 sm:p-8 border border-border/20 shadow-inner text-center space-y-4">
+                            <div>
+                                <p className="text-muted-foreground text-xs font-black uppercase tracking-widest">Accuracy</p>
+                                <p className={cn("font-black text-foreground", isFullscreen ? "text-5xl sm:text-6xl" : "text-4xl sm:text-5xl")}>{accuracy}%</p>
+                            </div>
+                            <div className="w-full bg-zinc-800 h-3 rounded-full overflow-hidden">
+                                <div className="bg-gradient-to-r from-purple-500 to-indigo-500 h-full rounded-full transition-all duration-1000" style={{ width: `${accuracy}%` }} />
+                            </div>
+                            <div className="grid grid-cols-2 gap-4 pt-2 text-xs sm:text-sm font-bold text-muted-foreground uppercase">
+                                <div className="p-3 rounded-xl bg-card/50 border border-border/20">Epochs: {roundsChoice}</div>
+                                <div className="p-3 rounded-xl bg-card/50 border border-border/20">Correct: {score}</div>
+                            </div>
                         </div>
-                        <div className="w-full bg-zinc-800 h-3 rounded-full overflow-hidden">
-                            <div className="bg-indigo-500 h-full rounded-full transition-all duration-1000" style={{ width: `${accuracy}%` }} />
-                        </div>
-                        <div className="flex justify-between text-xs font-bold text-muted-foreground uppercase pt-2">
-                            <span>Epochs: {roundsChoice}</span>
-                            <span>Correct: {score}</span>
-                        </div>
-                    </div>
 
-                    <Button 
-                        onClick={() => setGameState('selecting_difficulty')} 
-                        size={isFullscreen ? "lg" : "default"} 
-                        className={cn("w-full bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-black shadow-xl", isFullscreen && "h-20 text-2xl rounded-2xl")}
-                    >
-                        Re-initialize Vortex
-                    </Button>
+                        <Button 
+                            onClick={() => setGameState('selecting_difficulty')} 
+                            size={isFullscreen ? "lg" : "default"} 
+                            className={cn("w-full sm:w-auto bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white font-black shadow-xl rounded-2xl px-10", isFullscreen ? "h-16 sm:h-20 text-xl sm:text-2xl" : "h-12 sm:h-14 text-base sm:text-lg")}
+                        >
+                            Re-initialize Vortex
+                        </Button>
+                    </div>
                 </div>
               );
           default:
@@ -324,11 +359,11 @@ export function TimeTraveler({ slug, onToggleFullscreen }: { slug: string; onTog
 
   return (
     <Card className={cn(
-        "w-full flex-1 min-h-[calc(100dvh-4.5rem)] max-w-full flex flex-col justify-between overflow-y-auto overflow-x-hidden rounded-2xl md:rounded-3xl border border-border/20 shadow-xl bg-card/80 backdrop-blur-sm transition-all duration-300",
-        isFullscreen && "fixed inset-0 z-50 min-h-screen rounded-none border-none max-w-none p-2 sm:p-6 bg-background"
+        "w-full flex-1 min-h-[calc(100dvh-4.5rem)] max-w-full flex flex-col justify-between overflow-y-auto overflow-x-hidden rounded-2xl md:rounded-3xl border border-border/20 shadow-2xl bg-gradient-to-br from-card/90 via-card/80 to-indigo-950/20 backdrop-blur-xl transition-all duration-300",
+        isFullscreen && "fixed inset-0 z-50 h-[100dvh] min-h-screen rounded-none border-none max-w-none bg-background"
       )}>
-      <CardHeader className="text-center relative p-4 sm:p-6 shrink-0">
-        <div className="absolute top-3 right-3 sm:top-4 sm:right-4 flex items-center gap-1 sm:gap-2 z-[100]">
+      <CardHeader className="text-center relative px-4 sm:px-8 lg:px-12 pt-12 sm:pt-6 pb-3 border-b border-border/15 shrink-0">
+        <div className="absolute top-3 right-3 sm:top-4 sm:right-6 flex items-center gap-1 sm:gap-2 z-[100]">
           <Button
             variant="ghost"
             size="sm"
@@ -354,17 +389,17 @@ export function TimeTraveler({ slug, onToggleFullscreen }: { slug: string; onTog
             </div>
         )}
         <CardTitle className="font-black tracking-tight uppercase text-xl sm:text-3xl md:text-4xl">{game.title}</CardTitle>
-        <CardDescription className="text-xs sm:text-sm md:text-base max-w-xl mx-auto">{game.description}</CardDescription>
+        <CardDescription className="text-xs sm:text-sm md:text-base max-w-2xl mx-auto">{game.description}</CardDescription>
         <div className="flex justify-center pt-2">
             <Badge variant="outline" className="text-xs sm:text-sm px-3 py-0.5">{(difficulty || game.level).toUpperCase()}</Badge>
         </div>
       </CardHeader>
 
-      <CardContent className="flex-grow flex flex-col items-center justify-center p-3 sm:p-6 w-full max-w-4xl mx-auto overflow-y-auto">
+      <CardContent className="flex-1 flex flex-col items-center justify-center px-4 sm:px-8 lg:px-12 py-4 sm:py-6 w-full overflow-y-auto overflow-x-hidden">
         {renderContent()}
       </CardContent>
 
-      <CardFooter className="flex flex-col sm:flex-row justify-between items-center gap-3 p-4 sm:p-6 border-t border-border/10 w-full shrink-0">
+      <CardFooter className="flex flex-col sm:flex-row justify-between items-center gap-3 px-4 sm:px-8 lg:px-12 py-4 sm:py-5 border-t border-border/15 w-full shrink-0 bg-card/40 backdrop-blur-md">
         <Button variant="outline" asChild className="w-full sm:w-auto h-11 sm:h-12 px-6 rounded-xl font-bold">
           <Link href="/games">Back to Library</Link>
         </Button>

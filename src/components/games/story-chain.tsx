@@ -151,153 +151,232 @@ export function StoryChain({ slug, onToggleFullscreen }: { slug: string; onToggl
 
   return (
     <Card className={cn(
-        "w-full flex-1 min-h-[calc(100dvh-4.5rem)] max-w-full flex flex-col justify-between overflow-y-auto overflow-x-hidden rounded-2xl md:rounded-3xl border border-border/20 shadow-xl bg-card/80 backdrop-blur-sm transition-all duration-300",
-        isFullscreen && "fixed inset-0 z-50 min-h-screen rounded-none border-none max-w-none p-2 sm:p-6 bg-background"
+        "w-full flex-1 min-h-[calc(100dvh-4.5rem)] max-w-full flex flex-col justify-between overflow-y-auto overflow-x-hidden rounded-2xl md:rounded-3xl border border-border/30 shadow-2xl bg-gradient-to-br from-card/95 via-card/85 to-background/90 backdrop-blur-md transition-all duration-300",
+        isFullscreen && "fixed inset-0 z-50 min-h-[100dvh] w-full rounded-none border-none max-w-none bg-background"
       )}>
-      <CardHeader className="text-center relative p-4 sm:p-6 pb-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="absolute top-3 right-3 sm:top-4 sm:right-4 h-auto p-1.5 sm:p-2 gap-1 text-muted-foreground hover:text-foreground z-[100]"
-          onClick={onToggleFullscreen}
-        >
-          {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
-          <span className="text-[10px] font-bold uppercase">{isFullscreen ? 'Exit' : 'Full'}</span>
-        </Button>
-        <div className="flex justify-center mb-2">
-            <Icon className="w-10 h-10 sm:w-14 sm:h-14 text-primary" />
+      <CardHeader className="text-center relative px-4 sm:px-8 lg:px-12 pt-4 sm:pt-6 pb-2 shrink-0">
+        <div className="flex items-center justify-between gap-2 w-full mb-2">
+          <Badge variant="outline" className="text-[10px] sm:text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 bg-background/50">
+            {game.level.toUpperCase()}
+          </Badge>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 px-2.5 sm:px-3 gap-1.5 text-muted-foreground hover:text-foreground rounded-xl"
+            onClick={onToggleFullscreen}
+          >
+            {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+            <span className="text-[10px] font-bold uppercase">{isFullscreen ? 'Exit' : 'Full'}</span>
+          </Button>
         </div>
-        <CardTitle className={cn("font-black tracking-tight uppercase", isFullscreen ? "text-2xl sm:text-4xl md:text-5xl" : "text-xl sm:text-3xl")}>{game.title}</CardTitle>
-        <CardDescription className="text-xs sm:text-sm md:text-base max-w-xl mx-auto">{game.description}</CardDescription>
-        <div className="flex justify-center pt-2">
-            <Badge variant="outline" className="text-xs sm:text-sm px-3 py-0.5">{game.level.toUpperCase()}</Badge>
+
+        <div className={cn("flex justify-center mb-1.5", gameState === "playing" && "hidden sm:flex")}>
+          <div className="p-2.5 rounded-2xl bg-primary/10 border border-primary/20 shadow-inner">
+            <Icon className="w-8 h-8 sm:w-11 sm:h-11 text-primary" />
+          </div>
         </div>
+        <CardTitle className={cn(
+          "font-black tracking-tight uppercase",
+          isFullscreen ? "text-2xl sm:text-4xl md:text-5xl" : "text-xl sm:text-3xl md:text-4xl"
+        )}>
+          {game.title}
+        </CardTitle>
+        <CardDescription className={cn(
+          "text-xs sm:text-sm md:text-base max-w-2xl mx-auto",
+          gameState === "playing" && "hidden sm:block"
+        )}>
+          {game.description}
+        </CardDescription>
       </CardHeader>
-      <CardContent className="flex-grow flex flex-col items-center justify-center p-3 sm:p-6 w-full max-w-4xl mx-auto overflow-y-auto overflow-x-hidden custom-scrollbar">
+
+      <CardContent className="flex-1 flex flex-col justify-center px-4 sm:px-8 lg:px-12 py-4 sm:py-6 w-full overflow-y-auto overflow-x-hidden custom-scrollbar min-h-0">
         {gameState === "idle" && (
-            <div className="flex flex-col items-center gap-6 text-center max-w-md w-full">
-                <p className="text-sm sm:text-base text-muted-foreground">Collaborate with AI to craft an epic story, sentence by sentence!</p>
-                <div className="w-full space-y-2 text-left">
-                    <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Select Genre</label>
-                     <Select value={genre} onValueChange={setGenre}>
-                        <SelectTrigger className="h-11 rounded-xl"><SelectValue/></SelectTrigger>
-                        <SelectContent>
-                            {GENRES.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 w-full items-stretch">
+            <div className="lg:col-span-7 bg-card/60 backdrop-blur-md rounded-3xl border border-primary/20 p-6 sm:p-8 flex flex-col justify-between gap-4 shadow-lg text-left">
+              <div className="space-y-3">
+                <Badge className="bg-primary/15 text-primary border-primary/20 hover:bg-primary/20 uppercase text-xs font-black tracking-wider">
+                  Collaborative Storytelling
+                </Badge>
+                <h3 className="text-2xl sm:text-3xl font-black tracking-tight">Craft an Epic Narrative</h3>
+                <p className="text-sm sm:text-base md:text-lg text-muted-foreground leading-relaxed">
+                  Collaborate with AI to weave an original story, sentence by sentence, before the clock runs out.
+                </p>
+              </div>
+              <div className="grid grid-cols-3 gap-3 pt-4 border-t border-border/20 text-center">
+                <div className="rounded-2xl bg-background/50 p-3 border border-border/30">
+                  <p className="text-xs text-muted-foreground font-bold uppercase">Timer</p>
+                  <p className="text-base sm:text-lg font-black text-primary font-mono">2:00</p>
                 </div>
-                <Button onClick={() => setGameState('instructions')} className="w-full sm:w-auto h-12 px-8 bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-black shadow-lg rounded-xl">
-                    <Sparkles className="mr-2 h-5 w-5" /> Start Story
-                </Button>
+                <div className="rounded-2xl bg-background/50 p-3 border border-border/30">
+                  <p className="text-xs text-muted-foreground font-bold uppercase">Format</p>
+                  <p className="text-base sm:text-lg font-black">Turn-Based</p>
+                </div>
+                <div className="rounded-2xl bg-background/50 p-3 border border-border/30">
+                  <p className="text-xs text-muted-foreground font-bold uppercase">Audit</p>
+                  <p className="text-base sm:text-lg font-black text-primary">AI Grammar</p>
+                </div>
+              </div>
             </div>
+
+            <div className="lg:col-span-5 bg-card/60 backdrop-blur-md rounded-3xl border border-border/40 p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-lg">
+              <div className="w-full space-y-2.5 text-left">
+                <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Select Genre</label>
+                <Select value={genre} onValueChange={setGenre}>
+                  <SelectTrigger className="h-12 sm:h-14 rounded-2xl text-sm sm:text-base font-bold bg-background/70">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {GENRES.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button onClick={() => setGameState('instructions')} className="w-full h-14 px-8 bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-black text-base sm:text-lg shadow-xl rounded-2xl">
+                <Sparkles className="mr-2 h-5 w-5" /> Start Story
+              </Button>
+            </div>
+          </div>
         )}
+
         {gameState === "instructions" && (
-             <div className="flex flex-col items-center justify-center gap-4 text-center bg-muted/40 rounded-2xl mx-auto border border-border/20 shadow-inner p-4 sm:p-8 max-w-lg w-full">
-                <h3 className="font-bold text-lg sm:text-2xl text-center">How to Play</h3>
-                <div className="text-left space-y-3 text-xs sm:text-base text-muted-foreground">
-                    <p className="flex items-start gap-2"><span className="font-bold text-primary">1.</span> The AI provides the opening sentence.</p>
-                    <p className="flex items-start gap-2"><span className="font-bold text-primary">2.</span> Take turns adding one sentence each to continue the story.</p>
-                    <p className="flex items-start gap-2"><span className="font-bold text-primary">3.</span> Keep the narrative going until the timer expires.</p>
-                    <p className="flex items-start gap-2"><span className="font-bold text-primary">4.</span> Receive a grammar and narrative score when finished!</p>
-                </div>
-                <Button onClick={handleStartGame} className="w-full sm:w-auto mt-4 bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-black h-12 px-8 rounded-xl shadow-lg">Begin Narrative</Button>
+          <div className="flex flex-col items-center justify-center gap-6 text-center bg-card/60 backdrop-blur-md rounded-3xl border border-primary/20 shadow-xl p-6 sm:p-10 w-full">
+            <h3 className="font-black text-xl sm:text-3xl text-center tracking-tight">How to Play</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full text-left">
+              <div className="rounded-2xl bg-background/60 border border-border/30 p-4 space-y-1.5">
+                <span className="font-black text-primary text-lg">01</span>
+                <p className="text-xs sm:text-sm text-muted-foreground">The AI provides the opening sentence for your chosen genre.</p>
+              </div>
+              <div className="rounded-2xl bg-background/60 border border-border/30 p-4 space-y-1.5">
+                <span className="font-black text-primary text-lg">02</span>
+                <p className="text-xs sm:text-sm text-muted-foreground">Take turns adding one sentence each to continue the story.</p>
+              </div>
+              <div className="rounded-2xl bg-background/60 border border-border/30 p-4 space-y-1.5">
+                <span className="font-black text-primary text-lg">03</span>
+                <p className="text-xs sm:text-sm text-muted-foreground">Keep the narrative flowing until the 2-minute timer expires.</p>
+              </div>
+              <div className="rounded-2xl bg-background/60 border border-border/30 p-4 space-y-1.5">
+                <span className="font-black text-primary text-lg">04</span>
+                <p className="text-xs sm:text-sm text-muted-foreground">Receive a grammar and narrative score when finished!</p>
+              </div>
             </div>
+            <Button onClick={handleStartGame} className="w-full sm:w-auto bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-black h-14 px-10 rounded-2xl shadow-xl text-base sm:text-lg">
+              Begin Narrative
+            </Button>
+          </div>
         )}
+
         {gameState === "loading" && (
-            <div className="flex flex-col items-center justify-center gap-4 text-center">
-                <Loader2 className="animate-spin text-primary h-10 w-10 sm:h-14 sm:h-14" />
-                <p className="text-muted-foreground animate-pulse font-black uppercase tracking-wider text-xs sm:text-sm">Forging original beginning...</p>
-            </div>
+          <div className="flex flex-col items-center justify-center gap-4 text-center flex-1">
+            <Loader2 className="animate-spin text-primary h-12 w-12 sm:h-16 sm:w-16" />
+            <p className="text-muted-foreground animate-pulse font-black uppercase tracking-wider text-xs sm:text-base">Forging original beginning...</p>
+          </div>
         )}
+
         {(gameState === "playing" || gameState === "scoring" || gameState === "finished") && (
-            <div className="w-full h-full text-left flex flex-col gap-4 max-w-3xl mx-auto">
-                { (gameState === 'playing') &&
-                    <div className="flex items-center gap-3">
-                        <Timer className="text-primary h-5 w-5 shrink-0" />
-                        <Progress value={(timeLeft / GAME_TIME_SECONDS) * 100} className="flex-grow h-2.5 rounded-full" />
-                        <span className="font-mono font-black text-xs sm:text-sm">{Math.floor(timeLeft / 60)}:{('0' + (timeLeft % 60)).slice(-2)}</span>
-                    </div>
-                }
-
-                <div ref={storyContainerRef} className="flex-grow overflow-y-auto p-4 sm:p-6 bg-muted/20 backdrop-blur-sm rounded-2xl border-2 border-primary/10 space-y-3 shadow-inner h-64 sm:h-80 max-h-96">
-                    {storyChain.map((turn, index) => (
-                        <div key={index} className={cn("flex items-start gap-2.5", {"justify-end": turn.player === 'Human'})}>
-                            {turn.player === 'AI' && <div className="flex-shrink-0 rounded-full bg-primary/20 text-primary flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 mt-1"><Bot className="w-4 h-4"/></div>}
-                            <div className={cn(
-                                "max-w-[85%] p-3 sm:p-4 rounded-2xl shadow-sm text-xs sm:text-sm md:text-base leading-relaxed break-words",
-                                turn.player === 'AI' ? "bg-card text-foreground border" : "bg-primary text-primary-foreground font-medium"
-                            )}>
-                                {turn.sentence}
-                            </div>
-                        </div>
-                    ))}
-                     {isAiTurn && (
-                        <div className="flex items-start gap-2.5">
-                            <div className="flex-shrink-0 rounded-full bg-primary/20 text-primary flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8"><Bot className="w-4 h-4"/></div>
-                            <div className="p-3 rounded-2xl bg-card border flex items-center">
-                                <Loader2 className="w-4 h-4 animate-spin text-primary"/>
-                            </div>
-                        </div>
-                    )}
+          <div className="w-full flex-1 text-left flex flex-col gap-4 sm:gap-5 min-h-0">
+            {/* Crisp Telemetry Strip */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/30 bg-card/60 backdrop-blur-md px-4 py-3 shadow-sm shrink-0">
+              <div className="flex items-center gap-2.5">
+                <Badge variant="secondary" className="font-black uppercase text-xs px-2.5 py-0.5">{genre}</Badge>
+                <span className="text-xs sm:text-sm font-bold text-muted-foreground">
+                  {storyChain.length} {storyChain.length === 1 ? "turn" : "turns"}
+                </span>
+              </div>
+              {gameState === 'playing' && (
+                <div className="flex items-center gap-3 flex-1 min-w-[180px] max-w-md ml-auto">
+                  <Timer className="text-primary h-5 w-5 shrink-0" />
+                  <Progress value={(timeLeft / GAME_TIME_SECONDS) * 100} className="flex-grow h-2.5 rounded-full" />
+                  <span className="font-mono font-black text-sm sm:text-base shrink-0">{Math.floor(timeLeft / 60)}:{('0' + (timeLeft % 60)).slice(-2)}</span>
                 </div>
-
-                {(gameState === 'scoring' || gameState === 'finished') && (
-                    <div className="space-y-4 animate-in fade-in">
-                         {gameState === 'scoring' && (
-                             <div className="flex flex-col items-center gap-3 text-muted-foreground text-center">
-                                 <Loader2 className="animate-spin text-primary h-8 w-8" />
-                                 <p className="font-black uppercase tracking-wider text-xs sm:text-sm">Running linguistic audit...</p>
-                             </div>
-                         )}
-                         {gameState === 'finished' && score && (
-                             <Alert className="border-2 rounded-2xl shadow-xl bg-primary/10 border-primary/30 p-4 sm:p-6">
-                                <CheckCircle className="text-primary h-5 w-5 sm:h-6 sm:w-6" />
-                                <AlertTitle className="font-black uppercase tracking-tight text-base sm:text-xl mb-2">Narrative Debriefing</AlertTitle>
-                                <AlertDescription className="space-y-2 text-xs sm:text-base">
-                                    <div className="flex items-center gap-3">
-                                        <p className="font-bold text-muted-foreground">Grammar Integrity:</p>
-                                        <p className="font-black text-2xl text-primary">{score.score}%</p>
-                                    </div>
-                                    <p className="italic text-foreground/80">"{score.feedback}"</p>
-                                </AlertDescription>
-                            </Alert>
-                         )}
-                    </div>
-                )}
-                
-                {gameState === 'playing' && (
-                     <div className="flex gap-2 sm:gap-3 items-end">
-                        <Textarea 
-                            value={userSentence}
-                            onChange={(e) => setUserSentence(e.target.value)}
-                            placeholder="Write the next sentence..."
-                            className="flex-grow bg-card border-2 focus-visible:ring-primary rounded-xl p-3 min-h-[50px] sm:min-h-[60px] text-xs sm:text-base"
-                            disabled={isAiTurn}
-                            onKeyDown={(e) => {
-                                if(e.key === "Enter" && !e.shiftKey) {
-                                    e.preventDefault();
-                                    handleAddSentence();
-                                }
-                            }}
-                        />
-                        <Button 
-                            onClick={handleAddSentence} 
-                            disabled={isAiTurn || !userSentence.trim()}
-                            className="h-11 sm:h-12 w-11 sm:w-12 rounded-xl shrink-0"
-                        >
-                            <Send className="h-4 w-4" />
-                        </Button>
-                    </div>
-                )}
+              )}
             </div>
+
+            <div ref={storyContainerRef} className="flex-1 min-h-[220px] overflow-y-auto p-4 sm:p-6 bg-muted/20 backdrop-blur-sm rounded-3xl border border-primary/15 space-y-3.5 shadow-inner custom-scrollbar">
+              {storyChain.map((turn, index) => (
+                <div key={index} className={cn("flex items-start gap-2.5", {"justify-end": turn.player === 'Human'})}>
+                  {turn.player === 'AI' && (
+                    <div className="flex-shrink-0 rounded-full bg-primary/20 text-primary flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 mt-1">
+                      <Bot className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </div>
+                  )}
+                  <div className={cn(
+                    "max-w-[85%] sm:max-w-[75%] p-3.5 sm:p-4 rounded-2xl shadow-sm text-sm sm:text-base md:text-lg leading-relaxed break-words",
+                    turn.player === 'AI' ? "bg-card text-foreground border border-border/40" : "bg-primary text-primary-foreground font-medium"
+                  )}>
+                    {turn.sentence}
+                  </div>
+                </div>
+              ))}
+              {isAiTurn && (
+                <div className="flex items-start gap-2.5">
+                  <div className="flex-shrink-0 rounded-full bg-primary/20 text-primary flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9">
+                    <Bot className="w-4 h-4 sm:w-5 sm:h-5" />
+                  </div>
+                  <div className="p-3.5 rounded-2xl bg-card border border-border/40 flex items-center">
+                    <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {(gameState === 'scoring' || gameState === 'finished') && (
+              <div className="space-y-4 animate-in fade-in shrink-0">
+                {gameState === 'scoring' && (
+                  <div className="flex flex-col items-center gap-3 text-muted-foreground text-center py-4">
+                    <Loader2 className="animate-spin text-primary h-8 w-8" />
+                    <p className="font-black uppercase tracking-wider text-xs sm:text-sm">Running linguistic audit...</p>
+                  </div>
+                )}
+                {gameState === 'finished' && score && (
+                  <Alert className="border-2 rounded-3xl shadow-xl bg-primary/10 border-primary/30 p-5 sm:p-6">
+                    <CheckCircle className="text-primary h-5 w-5 sm:h-6 sm:w-6" />
+                    <AlertTitle className="font-black uppercase tracking-tight text-base sm:text-xl mb-2">Narrative Debriefing</AlertTitle>
+                    <AlertDescription className="space-y-2 text-sm sm:text-base">
+                      <div className="flex items-center gap-3">
+                        <p className="font-bold text-muted-foreground">Grammar Integrity:</p>
+                        <p className="font-black text-2xl sm:text-3xl text-primary">{score.score}%</p>
+                      </div>
+                      <p className="italic text-foreground/85">&quot;{score.feedback}&quot;</p>
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </div>
+            )}
+
+            {gameState === 'playing' && (
+              <div className="flex gap-2 sm:gap-3 items-end shrink-0">
+                <Textarea
+                  value={userSentence}
+                  onChange={(e) => setUserSentence(e.target.value)}
+                  placeholder="Write the next sentence..."
+                  className="flex-grow bg-card/80 border-2 focus-visible:ring-primary rounded-2xl p-3.5 min-h-[54px] sm:min-h-[64px] text-sm sm:text-base"
+                  disabled={isAiTurn}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      handleAddSentence();
+                    }
+                  }}
+                />
+                <Button
+                  onClick={handleAddSentence}
+                  disabled={isAiTurn || !userSentence.trim()}
+                  className="h-12 sm:h-14 w-12 sm:w-14 rounded-2xl shrink-0 shadow-lg"
+                >
+                  <Send className="h-5 w-5" />
+                </Button>
+              </div>
+            )}
+          </div>
         )}
       </CardContent>
-      <CardFooter className="flex flex-col sm:flex-row justify-between items-center gap-3 p-4 sm:p-6 border-t border-border/10 w-full shrink-0">
+      <CardFooter className="flex flex-col sm:flex-row justify-between items-center gap-3 px-4 sm:px-8 lg:px-12 py-4 sm:py-5 border-t border-border/15 bg-card/60 backdrop-blur-md w-full shrink-0">
         <Button variant="outline" asChild className="w-full sm:w-auto h-11 sm:h-12 px-6 rounded-xl font-bold">
-            <Link href="/games">Back to Library</Link>
+          <Link href="/games">Back to Library</Link>
         </Button>
         {gameState !== 'idle' && gameState !== 'instructions' && (
-            <Button variant="secondary" onClick={() => setGameState('idle')} className="w-full sm:w-auto h-11 sm:h-12 px-6 rounded-xl font-bold"><Repeat className="mr-2 h-4 w-4"/>Reset Story</Button>
+          <Button variant="secondary" onClick={() => setGameState('idle')} className="w-full sm:w-auto h-11 sm:h-12 px-6 rounded-xl font-bold">
+            <Repeat className="mr-2 h-4 w-4" />Reset Story
+          </Button>
         )}
       </CardFooter>
     </Card>

@@ -136,31 +136,35 @@ export function TwentyQuestions({ slug, onToggleFullscreen }: { slug: string; on
     switch (gameState) {
       case "idle":
         return (
-            <div className="flex flex-col items-center gap-4">
-                <p className={cn("text-muted-foreground", isFullscreen ? "text-3xl" : "text-base")}>I'm thinking of an object. Can you guess it?</p>
-                <Button onClick={() => setGameState('instructions')} size={isFullscreen ? "lg" : "default"} className={cn("bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-black", isFullscreen && "h-20 px-16 text-3xl rounded-3xl")}>
-                    <Sparkles className={cn("mr-2", isFullscreen ? "h-10 w-10" : "h-5 w-5")} />
-                    Start Game
-                </Button>
+            <div className="w-full flex-1 flex flex-col items-center justify-center">
+                <div className="w-full flex flex-col items-center justify-center gap-6 text-center p-6 sm:p-10 lg:p-14 rounded-3xl bg-gradient-to-br from-purple-500/10 via-card/60 to-indigo-500/10 border border-primary/20 shadow-xl backdrop-blur-md">
+                    <p className={cn("text-muted-foreground font-medium max-w-2xl", isFullscreen ? "text-2xl sm:text-3xl lg:text-4xl" : "text-base sm:text-xl lg:text-2xl")}>
+                        I&apos;m thinking of an object. Can you guess it?
+                    </p>
+                    <Button onClick={() => setGameState('instructions')} size={isFullscreen ? "lg" : "default"} className={cn("bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white font-black rounded-2xl shadow-xl transition-all hover:scale-[1.02]", isFullscreen ? "h-16 sm:h-20 px-10 sm:px-16 text-xl sm:text-3xl rounded-3xl" : "h-12 sm:h-14 px-8 sm:px-12 text-base sm:text-lg")}>
+                        <Sparkles className={cn("mr-2", isFullscreen ? "h-8 w-8 sm:h-10 sm:w-10" : "h-5 w-5")} />
+                        Start Game
+                    </Button>
+                </div>
             </div>
         );
       case "instructions":
         return (
              <div className={cn(
-                 "flex flex-col items-center justify-center gap-4 text-center bg-muted/50 rounded-lg mx-auto border border-border/20 shadow-inner",
-                 isFullscreen ? "p-16 max-w-5xl" : "p-8 max-w-lg"
+                 "w-full flex flex-col items-center justify-center gap-6 text-center bg-muted/30 backdrop-blur-md rounded-3xl border border-primary/20 shadow-xl",
+                 isFullscreen ? "p-8 sm:p-12 lg:p-16" : "p-6 sm:p-10"
              )}>
-                <h3 className={cn("font-bold text-center mb-4", isFullscreen ? "text-4xl" : "text-xl")}>How to Play</h3>
-                <div className={cn("text-left space-y-3", isFullscreen ? "text-2xl" : "text-base")}>
-                    <p>1. The AI will think of a secret object and give you a clue about its category.</p>
-                    <p>2. You can ask up to {MAX_QUESTIONS} "yes" or "no" questions to try and figure it out.</p>
-                    <p>3. Type your question in the box and click the question mark button (<HelpCircle className="inline h-4 w-4"/>).</p>
-                    <p>4. When you think you know the answer, type your guess in the box and click the key button (<Key className="inline h-4 w-4"/>) to make your final guess!</p>
+                <h3 className={cn("font-black uppercase tracking-wider text-center text-primary", isFullscreen ? "text-3xl sm:text-4xl" : "text-xl sm:text-2xl")}>How to Play</h3>
+                <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-4 w-full text-left font-medium", isFullscreen ? "text-xl sm:text-2xl" : "text-sm sm:text-base")}>
+                    <div className="p-4 rounded-2xl bg-card/60 border border-border/30">1. The AI will think of a secret object and give you a clue about its category.</div>
+                    <div className="p-4 rounded-2xl bg-card/60 border border-border/30">2. You can ask up to {MAX_QUESTIONS} &quot;yes&quot; or &quot;no&quot; questions to try and figure it out.</div>
+                    <div className="p-4 rounded-2xl bg-card/60 border border-border/30">3. Type your question in the box and click Ask Question (<HelpCircle className="inline h-4 w-4"/>).</div>
+                    <div className="p-4 rounded-2xl bg-card/60 border border-border/30">4. When you think you know the answer, type your guess and click Guess Object (<Key className="inline h-4 w-4"/>)!</div>
                 </div>
-                <div className={cn("w-full max-w-xs space-y-2 self-center mt-4", isFullscreen && "max-w-md")}>
-                    <label className={cn("font-medium", isFullscreen && "text-xl")}>Select Difficulty</label>
+                <div className={cn("w-full max-w-sm space-y-2 self-center mt-2", isFullscreen && "max-w-md")}>
+                    <label className={cn("font-bold uppercase tracking-wider text-xs sm:text-sm text-muted-foreground block", isFullscreen && "text-base sm:text-lg")}>Select Difficulty</label>
                      <Select value={difficulty} onValueChange={(v) => setDifficulty(v as any)}>
-                        <SelectTrigger className={cn(isFullscreen && "h-16 text-xl")}><SelectValue/></SelectTrigger>
+                        <SelectTrigger className={cn("rounded-xl bg-card/70", isFullscreen && "h-14 sm:h-16 text-lg sm:text-xl")}><SelectValue/></SelectTrigger>
                         <SelectContent>
                             <SelectItem value="easy">Easy</SelectItem>
                             <SelectItem value="medium">Medium</SelectItem>
@@ -168,14 +172,14 @@ export function TwentyQuestions({ slug, onToggleFullscreen }: { slug: string; on
                         </SelectContent>
                     </Select>
                 </div>
-                <Button onClick={handleStartGame} size="lg" className={cn("mt-8 bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-black", isFullscreen && "h-20 px-16 text-3xl rounded-3xl")}>Initialize</Button>
+                <Button onClick={handleStartGame} size="lg" className={cn("mt-2 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white font-black rounded-2xl shadow-xl transition-all hover:scale-[1.02]", isFullscreen ? "h-16 sm:h-20 px-12 sm:px-16 text-xl sm:text-3xl rounded-3xl" : "h-12 sm:h-14 px-10 text-base sm:text-lg")}>Initialize</Button>
             </div>
         );
       case "loading":
         return (
-            <div className="flex flex-col items-center justify-center gap-6">
-                <Loader2 className={cn("animate-spin text-primary", isFullscreen ? "h-24 w-24" : "h-12 w-12")} />
-                <p className={cn("text-muted-foreground animate-pulse", isFullscreen ? "text-3xl" : "text-base")}>Thinking of a secret object...</p>
+            <div className="flex flex-col items-center justify-center gap-6 flex-1">
+                <Loader2 className={cn("animate-spin text-primary", isFullscreen ? "h-20 w-20 sm:h-24 sm:w-24" : "h-12 w-12 sm:h-16 sm:w-16")} />
+                <p className={cn("text-muted-foreground animate-pulse font-medium", isFullscreen ? "text-2xl sm:text-3xl" : "text-base sm:text-xl")}>Thinking of a secret object...</p>
             </div>
         );
       case "playing":
@@ -183,25 +187,25 @@ export function TwentyQuestions({ slug, onToggleFullscreen }: { slug: string; on
         const progressPercent = (questionHistory.length / MAX_QUESTIONS) * 100;
 
         return (
-          <div className="w-full text-left flex flex-col lg:grid lg:grid-cols-12 gap-4 lg:gap-6 max-w-6xl mx-auto items-stretch">
+          <div className="w-full flex-1 min-h-0 text-left flex flex-col lg:grid lg:grid-cols-12 gap-4 lg:gap-6 items-stretch">
             {/* Desktop Left Sidebar / Mobile Top Status Banner */}
-            <div className="lg:col-span-4 flex flex-col gap-3">
+            <div className="lg:col-span-4 flex flex-col gap-3 sm:gap-4">
               {/* Clue Card */}
-              <div className="p-4 rounded-2xl bg-muted/60 border border-primary/20 shadow-md">
+              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-amber-500/10 via-card/70 to-primary/10 backdrop-blur-md border border-primary/25 shadow-lg">
                 <div className="flex items-center gap-2.5 mb-1.5">
                   <Lightbulb className="text-amber-400 h-5 w-5 shrink-0" />
-                  <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted-foreground">Category Clue</span>
+                  <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-muted-foreground">Category Clue</span>
                 </div>
-                <p className="font-black uppercase tracking-wide text-base sm:text-xl text-primary leading-snug">
+                <p className={cn("font-black uppercase tracking-wide text-primary leading-snug break-words", isFullscreen ? "text-xl sm:text-2xl" : "text-base sm:text-xl")}>
                   {initialClue || "Mystery Object"}
                 </p>
               </div>
 
               {/* Question Meter Card */}
-              <div className="p-4 rounded-2xl bg-card border border-border/40 shadow-sm flex flex-col gap-2">
+              <div className="p-4 sm:p-5 rounded-2xl bg-card/70 backdrop-blur-md border border-border/40 shadow-sm flex flex-col gap-2.5">
                 <div className="flex justify-between items-center text-xs font-bold">
-                  <span className="text-muted-foreground uppercase tracking-wider text-[11px]">Questions Used</span>
-                  <Badge variant={remainingQuestions <= 5 ? "destructive" : "secondary"} className="font-mono font-bold text-xs">
+                  <span className="text-muted-foreground uppercase tracking-wider text-[11px] sm:text-xs">Questions Used</span>
+                  <Badge variant={remainingQuestions <= 5 ? "destructive" : "secondary"} className="font-mono font-bold text-xs sm:text-sm">
                     {questionHistory.length} / {MAX_QUESTIONS}
                   </Badge>
                 </div>
@@ -214,7 +218,7 @@ export function TwentyQuestions({ slug, onToggleFullscreen }: { slug: string; on
                     style={{ width: `${progressPercent}%` }}
                   />
                 </div>
-                <p className="text-[11px] text-muted-foreground font-medium">
+                <p className="text-xs text-muted-foreground font-medium">
                   {remainingQuestions > 0
                     ? `${remainingQuestions} question${remainingQuestions > 1 ? "s" : ""} remaining`
                     : "No questions left! Make your final guess now."}
@@ -222,9 +226,9 @@ export function TwentyQuestions({ slug, onToggleFullscreen }: { slug: string; on
               </div>
 
               {/* Helpful Tips (Desktop only) */}
-              <div className="hidden lg:flex flex-col gap-2 p-4 rounded-2xl bg-muted/30 border border-border/30 text-xs text-muted-foreground">
-                <p className="font-bold text-foreground uppercase tracking-wider text-[11px]">Deduction Strategies:</p>
-                <ul className="space-y-1 text-[11px] list-disc list-inside">
+              <div className="hidden lg:flex flex-col gap-2.5 p-5 rounded-2xl bg-muted/30 backdrop-blur-md border border-border/30 text-xs sm:text-sm text-muted-foreground flex-1">
+                <p className="font-bold text-foreground uppercase tracking-wider text-xs">Deduction Strategies:</p>
+                <ul className="space-y-1.5 text-xs sm:text-sm list-disc list-inside">
                   <li>Is it alive or man-made?</li>
                   <li>Is it bigger than a microwave?</li>
                   <li>Can it be found in a home?</li>
@@ -239,24 +243,24 @@ export function TwentyQuestions({ slug, onToggleFullscreen }: { slug: string; on
               <div
                 ref={chatContainerRef}
                 className={cn(
-                  "flex-1 overflow-y-auto p-3 sm:p-4 rounded-2xl bg-muted/20 border border-border/30 space-y-3.5 scroll-smooth",
-                  isFullscreen ? "h-[54vh]" : "h-[42vh] sm:h-[48vh] lg:h-[54vh] max-h-[580px]"
+                  "flex-1 min-h-[260px] overflow-y-auto p-4 sm:p-6 rounded-2xl bg-muted/20 backdrop-blur-md border border-border/30 space-y-4 scroll-smooth",
+                  isFullscreen ? "h-full" : "h-[42vh] sm:h-[50vh] lg:h-full"
                 )}
               >
                 {questionHistory.length === 0 && (
                   <div className="h-full flex flex-col items-center justify-center text-center p-6 text-muted-foreground">
-                    <Sparkles className="w-8 h-8 text-primary/50 mb-2" />
-                    <p className="text-xs sm:text-sm font-semibold">
+                    <Sparkles className="w-10 h-10 text-primary/50 mb-3" />
+                    <p className={cn("font-semibold", isFullscreen ? "text-lg sm:text-xl" : "text-sm sm:text-base")}>
                       Ask your first Yes/No question below to narrow down the secret object!
                     </p>
                   </div>
                 )}
 
                 {questionHistory.map((q, i) => (
-                  <div key={i} className="space-y-2">
+                  <div key={i} className="space-y-2.5">
                     {/* User Question Bubble */}
                     <div className="flex justify-end">
-                      <div className="bg-primary text-primary-foreground px-4 py-2.5 rounded-2xl rounded-tr-sm max-w-[85%] sm:max-w-md shadow-md text-xs sm:text-sm font-medium">
+                      <div className={cn("bg-primary text-primary-foreground px-4 py-3 rounded-2xl rounded-tr-sm max-w-[85%] lg:max-w-[75%] shadow-md font-medium break-words", isFullscreen ? "text-base sm:text-lg" : "text-xs sm:text-sm md:text-base")}>
                         {q.question}
                       </div>
                     </div>
@@ -265,7 +269,8 @@ export function TwentyQuestions({ slug, onToggleFullscreen }: { slug: string; on
                     <div className="flex justify-start">
                       <div
                         className={cn(
-                          "px-4 py-2.5 rounded-2xl rounded-tl-sm max-w-[85%] sm:max-w-md shadow-md text-white text-xs sm:text-sm",
+                          "px-4 py-3 rounded-2xl rounded-tl-sm max-w-[85%] lg:max-w-[75%] shadow-md text-white break-words",
+                          isFullscreen ? "text-base sm:text-lg" : "text-xs sm:text-sm md:text-base",
                           q.answer === "Yes"
                             ? "bg-emerald-600"
                             : q.answer === "No"
@@ -273,11 +278,11 @@ export function TwentyQuestions({ slug, onToggleFullscreen }: { slug: string; on
                             : "bg-slate-600"
                         )}
                       >
-                        <strong className="font-black block uppercase tracking-wider text-sm sm:text-base">
+                        <strong className={cn("font-black block uppercase tracking-wider", isFullscreen ? "text-lg sm:text-xl" : "text-sm sm:text-base")}>
                           {q.answer}
                         </strong>
                         {q.comment && (
-                          <span className="block italic mt-1 text-[11px] sm:text-xs opacity-90">
+                          <span className="block italic mt-1 text-xs sm:text-sm opacity-90">
                             {q.comment}
                           </span>
                         )}
@@ -288,7 +293,7 @@ export function TwentyQuestions({ slug, onToggleFullscreen }: { slug: string; on
 
                 {isAiThinking && (
                   <div className="flex justify-start p-2">
-                    <div className="flex items-center gap-2 bg-muted px-4 py-2 rounded-2xl text-xs text-muted-foreground animate-pulse">
+                    <div className="flex items-center gap-2 bg-muted px-4 py-2.5 rounded-2xl text-xs sm:text-sm text-muted-foreground animate-pulse">
                       <Loader2 className="animate-spin text-primary h-4 w-4" />
                       <span>AI is pondering your question...</span>
                     </div>
@@ -297,13 +302,13 @@ export function TwentyQuestions({ slug, onToggleFullscreen }: { slug: string; on
               </div>
 
               {/* Bottom Interactive Question / Guess Toolbar */}
-              <div className="flex flex-col sm:flex-row gap-2 pt-1 border-t border-border/20">
-                <div className="flex-1 relative">
+              <div className="flex flex-col sm:flex-row gap-2.5 pt-2 border-t border-border/20 shrink-0">
+                <div className="flex-1 relative min-w-0">
                   <Input 
                     value={userQuestion}
                     onChange={(e) => setUserQuestion(e.target.value)}
                     placeholder="Type a yes/no question or your object guess..."
-                    className="h-11 sm:h-12 text-xs sm:text-sm rounded-xl pr-3"
+                    className={cn("rounded-xl pr-3", isFullscreen ? "h-12 sm:h-14 text-base sm:text-lg" : "h-11 sm:h-12 text-xs sm:text-sm")}
                     disabled={isAiThinking}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && !e.shiftKey) {
@@ -318,7 +323,7 @@ export function TwentyQuestions({ slug, onToggleFullscreen }: { slug: string; on
                   <Button
                     onClick={handleAskQuestion}
                     disabled={isAiThinking || !userQuestion.trim()}
-                    className="flex-1 sm:flex-none h-11 sm:h-12 px-4 rounded-xl text-xs sm:text-sm font-bold bg-primary text-primary-foreground shadow-sm flex items-center justify-center gap-1.5"
+                    className={cn("flex-1 sm:flex-none px-4 sm:px-5 rounded-xl text-xs sm:text-sm font-bold bg-primary text-primary-foreground shadow-sm flex items-center justify-center gap-1.5", isFullscreen ? "h-12 sm:h-14" : "h-11 sm:h-12")}
                     title="Ask a Yes/No question"
                   >
                     <Send className="h-4 w-4" />
@@ -329,7 +334,7 @@ export function TwentyQuestions({ slug, onToggleFullscreen }: { slug: string; on
                     onClick={handleFinalGuess}
                     disabled={isAiThinking || !userQuestion.trim()}
                     variant="secondary"
-                    className="flex-1 sm:flex-none h-11 sm:h-12 px-4 rounded-xl text-xs sm:text-sm font-black bg-amber-500 hover:bg-amber-600 text-white shadow-md flex items-center justify-center gap-1.5"
+                    className={cn("flex-1 sm:flex-none px-4 sm:px-5 rounded-xl text-xs sm:text-sm font-black bg-amber-500 hover:bg-amber-600 text-white shadow-md flex items-center justify-center gap-1.5", isFullscreen ? "h-12 sm:h-14" : "h-11 sm:h-12")}
                     title="Guess the secret object"
                   >
                     <Key className="h-4 w-4" />
@@ -342,16 +347,18 @@ export function TwentyQuestions({ slug, onToggleFullscreen }: { slug: string; on
         );
       case "finished":
         return (
-             <div className="flex flex-col items-center gap-8 animate-in zoom-in duration-500">
-                 <h3 className={cn("font-black uppercase tracking-tighter text-destructive", isFullscreen ? "text-7xl" : "text-3xl")}>Game Over!</h3>
-                 <div className={cn("p-8 rounded-3xl bg-muted/20 border-4 border-primary/20 shadow-inner text-center", isFullscreen ? "p-16" : "p-6")}>
-                    <p className={cn("text-muted-foreground uppercase tracking-widest font-black mb-4", isFullscreen ? "text-2xl" : "text-sm")}>The secret object was:</p>
-                    <strong className={cn("text-primary font-black uppercase italic", isFullscreen ? "text-[8vw]" : "text-4xl")}>{secretObject}</strong>
+             <div className="flex flex-col items-center justify-center gap-8 w-full flex-1 animate-in zoom-in duration-500">
+                 <div className="w-full p-6 sm:p-10 rounded-3xl bg-gradient-to-br from-rose-500/10 via-card/70 to-indigo-500/10 border border-primary/25 shadow-xl backdrop-blur-md flex flex-col items-center gap-6 text-center">
+                     <h3 className={cn("font-black uppercase tracking-tighter text-destructive", isFullscreen ? "text-4xl sm:text-6xl" : "text-3xl sm:text-4xl")}>Game Over!</h3>
+                     <div className={cn("w-full rounded-3xl bg-muted/30 border-2 border-primary/20 shadow-inner text-center", isFullscreen ? "p-10 sm:p-14" : "p-6 sm:p-8")}>
+                        <p className={cn("text-muted-foreground uppercase tracking-widest font-black mb-3", isFullscreen ? "text-xl sm:text-2xl" : "text-xs sm:text-sm")}>The secret object was:</p>
+                        <strong className={cn("text-primary font-black uppercase italic break-words", isFullscreen ? "text-4xl sm:text-6xl lg:text-7xl" : "text-3xl sm:text-5xl")}>{secretObject}</strong>
+                     </div>
+                     <Button onClick={handleStartGame} size="lg" className={cn("bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white font-black shadow-xl rounded-2xl px-10", isFullscreen ? "h-16 sm:h-20 px-12 text-xl sm:text-3xl rounded-3xl" : "h-12 sm:h-14 text-base sm:text-lg")}>
+                        <Repeat className={cn("mr-3", isFullscreen ? "h-8 w-8" : "h-5 w-5")} />
+                        Try Again
+                    </Button>
                  </div>
-                 <Button onClick={handleStartGame} size="lg" className={cn("bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-black shadow-xl", isFullscreen && "h-20 px-16 text-3xl rounded-3xl")}>
-                    <Repeat className={cn("mr-3", isFullscreen ? "h-10 w-10" : "h-5 w-5")} />
-                    Try Again
-                </Button>
              </div>
         );
       default:
@@ -361,11 +368,11 @@ export function TwentyQuestions({ slug, onToggleFullscreen }: { slug: string; on
 
   return (
     <Card className={cn(
-        "w-full flex-1 min-h-[calc(100dvh-4.5rem)] max-w-full flex flex-col justify-between overflow-y-auto overflow-x-hidden rounded-2xl md:rounded-3xl border border-border/20 shadow-xl bg-card/80 backdrop-blur-sm transition-all duration-300",
-        isFullscreen && "fixed inset-0 z-50 min-h-screen rounded-none border-none max-w-none p-2 sm:p-6 bg-background"
+        "w-full flex-1 min-h-[calc(100dvh-4.5rem)] max-w-full flex flex-col justify-between overflow-y-auto overflow-x-hidden rounded-2xl md:rounded-3xl border border-border/20 shadow-2xl bg-gradient-to-br from-card/90 via-card/80 to-indigo-950/20 backdrop-blur-xl transition-all duration-300",
+        isFullscreen && "fixed inset-0 z-50 h-[100dvh] min-h-screen rounded-none border-none max-w-none bg-background"
       )}>
-      <CardHeader className="text-center relative p-4 sm:p-6 shrink-0">
-        <div className="absolute top-3 right-3 sm:top-4 sm:right-4 flex items-center gap-1 sm:gap-2 z-[100]">
+      <CardHeader className="text-center relative px-4 sm:px-8 lg:px-12 pt-12 sm:pt-6 pb-3 border-b border-border/15 shrink-0">
+        <div className="absolute top-3 right-3 sm:top-4 sm:right-6 flex items-center gap-1 sm:gap-2 z-[100]">
           <Button
             variant="ghost"
             size="sm"
@@ -391,17 +398,20 @@ export function TwentyQuestions({ slug, onToggleFullscreen }: { slug: string; on
             </div>
         )}
         <CardTitle className="font-black tracking-tight uppercase text-xl sm:text-3xl md:text-4xl">{game.title}</CardTitle>
-        <CardDescription className="text-xs sm:text-sm md:text-base max-w-xl mx-auto">{game.description}</CardDescription>
+        <CardDescription className="text-xs sm:text-sm md:text-base max-w-2xl mx-auto">{game.description}</CardDescription>
         <div className="flex justify-center pt-2">
             <Badge variant="outline" className="text-xs sm:text-sm px-3 py-0.5">{difficulty.toUpperCase()}</Badge>
         </div>
       </CardHeader>
 
-      <CardContent className="flex-grow flex flex-col items-center justify-center p-3 sm:p-6 w-full max-w-6xl mx-auto overflow-y-auto">
+      <CardContent className={cn(
+        "flex-1 min-h-0 flex flex-col px-4 sm:px-8 lg:px-12 py-4 sm:py-6 w-full overflow-y-auto overflow-x-hidden",
+        gameState === "playing" ? "items-stretch justify-start" : "items-center justify-center"
+      )}>
         {renderContent()}
       </CardContent>
 
-      <CardFooter className="flex flex-col sm:flex-row justify-between items-center gap-3 p-4 sm:p-6 border-t border-border/10 w-full shrink-0">
+      <CardFooter className="flex flex-col sm:flex-row justify-between items-center gap-3 px-4 sm:px-8 lg:px-12 py-4 sm:py-5 border-t border-border/15 w-full shrink-0 bg-card/40 backdrop-blur-md">
         <Button variant="outline" asChild className="w-full sm:w-auto h-11 sm:h-12 px-6 rounded-xl font-bold">
             <Link href="/games">Abort Game</Link>
         </Button>

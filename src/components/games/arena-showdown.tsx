@@ -246,6 +246,8 @@ export function ArenaShowdown({ slug, onToggleFullscreen }: { slug: string; onTo
   }, [slug]);
 
   const activeQuestion = questions[questionIndex];
+  const roundStarter: 1 | 2 = currentRound % 2 === 1 ? 1 : 2;
+  const nextRoundStarter: 1 | 2 = (currentRound + 1) % 2 === 1 ? 1 : 2;
 
   // Initialize Game
   const handleStartGame = () => {
@@ -355,10 +357,14 @@ export function ArenaShowdown({ slug, onToggleFullscreen }: { slug: string; onTo
         else setP2Score((prev) => prev + 10);
       }
     } else {
+      const hideAnswerForSteal =
+        mode === "multiplayer" && subject === "math" && activePlayer === roundStarter;
       toast({
         variant: "destructive",
         title: "Wrong! ❌",
-        description: `Correct answer was: ${activeQuestion.answer}`,
+        description: hideAnswerForSteal
+          ? `Player ${activePlayer === 1 ? 2 : 1} gets a chance on the same question!`
+          : `Correct answer was: ${activeQuestion.answer}`,
       });
     }
 
@@ -373,21 +379,44 @@ export function ArenaShowdown({ slug, onToggleFullscreen }: { slug: string; onTo
         simulateBotTurn();
       } else {
         // Switch player turn or end round
-        if (activePlayer === 1) {
-          // If Player 1 did not answer correctly, change to a new question for Player 2
-          if (!wasCorrect) {
-            setQuestionIndex((prev) => (prev + 1 < questions.length ? prev + 1 : 0));
-          }
-          setActivePlayer(2);
-          setSelectedAnswer(null);
-          setHasAnswered(false);
-          setTimer(15);
-        } else {
-          // Both players have completed the round
-          if (currentRound < roundsCount) {
-            setGameState("round_break");
+        if (subject === "math") {
+          const isFirstTurnOfRound = activePlayer === roundStarter;
+          if (isFirstTurnOfRound) {
+            const secondPlayer: 1 | 2 = roundStarter === 1 ? 2 : 1;
+            // In Mathematics Showdown: if first player is right, give second player a different question;
+            // if first player is wrong, keep the exact same question and choices for the second player.
+            if (wasCorrect) {
+              setQuestionIndex((prev) => (prev + 1 < questions.length ? prev + 1 : 0));
+            }
+            setActivePlayer(secondPlayer);
+            setSelectedAnswer(null);
+            setHasAnswered(false);
+            setTimer(15);
           } else {
-            endGame();
+            // Both players have completed the round
+            if (currentRound < roundsCount) {
+              setGameState("round_break");
+            } else {
+              endGame();
+            }
+          }
+        } else {
+          if (activePlayer === 1) {
+            // If Player 1 did not answer correctly, change to a new question for Player 2
+            if (!wasCorrect) {
+              setQuestionIndex((prev) => (prev + 1 < questions.length ? prev + 1 : 0));
+            }
+            setActivePlayer(2);
+            setSelectedAnswer(null);
+            setHasAnswered(false);
+            setTimer(15);
+          } else {
+            // Both players have completed the round
+            if (currentRound < roundsCount) {
+              setGameState("round_break");
+            } else {
+              endGame();
+            }
           }
         }
       }
@@ -444,9 +473,11 @@ export function ArenaShowdown({ slug, onToggleFullscreen }: { slug: string; onTo
   };
 
   const handleNextRoundButton = () => {
+    const nextStarter: 1 | 2 =
+      subject === "math" ? ((currentRound + 1) % 2 === 1 ? 1 : 2) : 1;
     setQuestionIndex((prev) => (prev + 1 < questions.length ? prev + 1 : 0));
     setCurrentRound((prev) => prev + 1);
-    setActivePlayer(1);
+    setActivePlayer(nextStarter);
     setSelectedAnswer(null);
     setHasAnswered(false);
     setTimer(15);
@@ -752,7 +783,7 @@ export function ArenaShowdown({ slug, onToggleFullscreen }: { slug: string; onTo
                 <div className="space-y-2">
                   <h3 className="text-2xl font-black uppercase text-white tracking-tight">Round Completed</h3>
                   <p className="text-slate-400 text-xs">
-                    Pass the device to Player 1 for Round {currentRound + 1}!
+                    Pass the device to Player {subject === "math" ? nextRoundStarter : 1} for Round {currentRound + 1}!
                   </p>
                 </div>
 

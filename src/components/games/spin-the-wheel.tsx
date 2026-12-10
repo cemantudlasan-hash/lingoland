@@ -273,115 +273,156 @@ export function SpinTheWheel({ slug, onToggleFullscreen }: { slug: string; onTog
   return (
     <Card
       className={cn(
-        "w-full max-w-6xl mx-auto flex flex-col justify-start rounded-2xl md:rounded-3xl border border-border/20 shadow-xl bg-card/80 backdrop-blur-sm transition-all duration-300 min-h-[calc(100dvh-4.5rem)]",
-        isFullscreen && "min-h-full border-none shadow-none rounded-none bg-transparent p-2 sm:p-6"
+        "w-full flex-1 min-h-[calc(100dvh-4.5rem)] max-w-full flex flex-col justify-between overflow-y-auto overflow-x-hidden rounded-2xl md:rounded-3xl border border-border/30 shadow-2xl bg-gradient-to-br from-card/95 via-card/85 to-background/90 backdrop-blur-md transition-all duration-300",
+        isFullscreen && "fixed inset-0 z-50 min-h-[100dvh] w-full rounded-none border-none max-w-none bg-background"
       )}
     >
       <CardHeader className={cn(
-        "text-center relative px-4 transition-all",
-        gameState !== "setup" ? "pt-2 sm:pt-4 pb-1 sm:pb-2" : "pt-4 sm:pt-6 pb-2"
+        "text-center relative px-4 sm:px-8 lg:px-12 transition-all shrink-0",
+        gameState !== "setup" ? "pt-3 sm:pt-4 pb-2" : "pt-4 sm:pt-6 pb-3"
       )}>
-        <div className="absolute top-2 left-2 sm:top-4 sm:left-4 flex items-center gap-1.5 z-20">
+        <div className="flex items-center justify-between gap-2 w-full mb-2">
           <Button
             variant="ghost"
             size="sm"
             asChild
-            className="h-8 px-2 sm:px-3 text-xs gap-1 text-muted-foreground hover:text-foreground"
+            className="h-8 px-2.5 sm:px-3 text-xs gap-1.5 text-muted-foreground hover:text-foreground rounded-xl"
           >
             <Link href="/games">
               <ArrowLeft className="h-4 w-4" />
-              <span className="hidden sm:inline">Library</span>
+              <span>Library</span>
             </Link>
           </Button>
+
+          <div className="flex items-center gap-2">
+            <Badge variant="outline" className="text-[10px] sm:text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 bg-background/50">
+              {game.level.toUpperCase()}
+            </Badge>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 px-2.5 sm:px-3 gap-1.5 text-muted-foreground hover:text-foreground rounded-xl"
+              onClick={onToggleFullscreen}
+            >
+              {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+              <span className="text-[10px] font-bold uppercase">{isFullscreen ? "Exit" : "Full"}</span>
+            </Button>
+          </div>
         </div>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          className="absolute top-2 right-2 sm:top-4 sm:right-4 h-auto p-1.5 sm:p-2 gap-1 text-muted-foreground hover:text-foreground z-[100]"
-          onClick={onToggleFullscreen}
-        >
-          {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
-          <span className="text-[10px] font-bold uppercase">{isFullscreen ? "Exit" : "Full"}</span>
-        </Button>
         <div className={cn("flex justify-center mb-1", gameState !== "setup" && "hidden sm:flex")}>
-          <Icon className="w-8 h-8 sm:w-12 sm:h-12 text-primary" />
+          <div className="p-2.5 rounded-2xl bg-primary/10 border border-primary/20 shadow-inner">
+            <Icon className="w-7 h-7 sm:w-10 sm:h-10 text-primary" />
+          </div>
         </div>
         <CardTitle className={cn(
-          "font-black tracking-tight uppercase",
-          gameState !== "setup" ? "text-lg sm:text-2xl md:text-3xl" : "text-xl sm:text-3xl md:text-4xl"
+          "font-black tracking-tight uppercase bg-gradient-to-r from-foreground via-foreground to-primary bg-clip-text",
+          isFullscreen
+            ? "text-2xl sm:text-4xl lg:text-5xl"
+            : gameState !== "setup"
+              ? "text-xl sm:text-2xl md:text-3xl"
+              : "text-2xl sm:text-3xl md:text-4xl"
         )}>
           {game.title}
         </CardTitle>
         <CardDescription className={cn(
-          "text-xs sm:text-sm max-w-xl mx-auto",
+          "text-xs sm:text-sm md:text-base max-w-2xl mx-auto",
           gameState !== "setup" && "hidden sm:block"
         )}>
           {game.description}
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="w-full flex-grow flex flex-col items-center justify-start p-2 sm:p-4 md:p-6 pb-10 sm:pb-14 max-w-6xl mx-auto">
+      <CardContent className="w-full flex-1 flex flex-col justify-center px-4 sm:px-8 lg:px-12 py-4 sm:py-6 overflow-y-auto overflow-x-hidden">
         {gameState === "setup" && (
-          <div className="flex flex-col items-center gap-6 w-full max-w-md animate-in fade-in duration-200">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 w-full items-stretch animate-in fade-in duration-200">
             {/* How to Play Guide */}
-            <div className="bg-muted/40 rounded-2xl border border-border/30 p-4 sm:p-5 w-full text-left space-y-2">
-              <h4 className="font-bold text-sm uppercase tracking-wider text-primary flex items-center gap-1.5">
-                <HelpCircle className="w-4 h-4" /> How to Play
-              </h4>
-              <ul className="text-xs text-muted-foreground space-y-1.5 list-disc list-inside">
-                <li>Spin the realistic 12-sector rainbow prize wheel.</li>
-                <li>The needle lands with precision on an active challenge sector.</li>
-                <li>Tap your team's flashing sector button to answer grammar questions and claim points!</li>
-              </ul>
+            <div className="lg:col-span-5 bg-card/60 backdrop-blur-md rounded-3xl border border-primary/20 p-5 sm:p-7 text-left flex flex-col justify-between shadow-lg">
+              <div className="space-y-4">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-black uppercase tracking-wider">
+                  <HelpCircle className="w-4 h-4" /> How to Play
+                </div>
+                <h3 className="text-xl sm:text-2xl font-black tracking-tight">Game Briefing</h3>
+                <ul className="text-sm sm:text-base text-muted-foreground space-y-3">
+                  <li className="flex items-start gap-2.5">
+                    <span className="font-black text-primary">01.</span>
+                    <span>Spin the realistic 12-sector rainbow prize wheel.</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="font-black text-primary">02.</span>
+                    <span>The needle lands with precision on an active challenge sector.</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="font-black text-primary">03.</span>
+                    <span>Tap your team&apos;s flashing sector button to answer grammar questions and claim points!</span>
+                  </li>
+                </ul>
+              </div>
+              <div className="mt-6 pt-4 border-t border-border/20 flex items-center justify-between text-xs text-muted-foreground">
+                <span className="font-semibold">12 Sectors • Up to 4 Teams</span>
+                <span className="font-mono font-bold text-primary">100–500 PTS</span>
+              </div>
             </div>
 
-            <h3 className="text-lg sm:text-xl font-black uppercase tracking-wider">TEAM CONFIGURATION</h3>
-            <div className="w-full space-y-2.5">
-              {teams.map((team, index) => (
-                <div key={index} className="flex items-center gap-2">
-                  <Input
-                    value={team.name}
-                    onChange={(e) => handleTeamNameChange(index, e.target.value)}
-                    className="bg-background font-bold text-sm h-11 rounded-xl"
-                  />
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => removeTeam(index)}
-                    disabled={teams.length <= 2}
-                    className="h-11 w-11 rounded-xl"
-                  >
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
+            {/* Team Configuration */}
+            <div className="lg:col-span-7 bg-card/60 backdrop-blur-md rounded-3xl border border-border/40 p-5 sm:p-7 flex flex-col justify-between gap-5 shadow-lg">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg sm:text-xl font-black uppercase tracking-wider">Team Configuration</h3>
+                  <Badge variant="secondary" className="font-mono text-xs">{teams.length} / 4 Teams</Badge>
                 </div>
-              ))}
-              <Button variant="outline" onClick={addTeam} className="w-full font-bold h-11 rounded-xl border-dashed" disabled={teams.length >= 4}>
-                <UserPlus className="mr-2 h-4 w-4" /> Add Team
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+                  {teams.map((team, index) => (
+                    <div key={index} className="flex items-center gap-2 bg-background/60 p-1.5 rounded-2xl border border-border/40">
+                      <Input
+                        value={team.name}
+                        onChange={(e) => handleTeamNameChange(index, e.target.value)}
+                        className="bg-transparent border-0 font-bold text-sm sm:text-base h-10 rounded-xl focus-visible:ring-1"
+                      />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => removeTeam(index)}
+                        disabled={teams.length <= 2}
+                        className="h-10 w-10 rounded-xl shrink-0"
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+                <Button variant="outline" onClick={addTeam} className="w-full font-bold h-11 rounded-xl border-dashed" disabled={teams.length >= 4}>
+                  <UserPlus className="mr-2 h-4 w-4" /> Add Team
+                </Button>
+              </div>
+              <Button
+                onClick={handleStartGame}
+                className="text-base sm:text-lg h-14 w-full bg-gradient-to-r from-purple-500 via-indigo-600 to-purple-600 text-white shadow-xl hover:opacity-90 transition-all font-black uppercase rounded-2xl"
+              >
+                <Sparkles className="mr-2 h-5 w-5" /> Start Competition
               </Button>
             </div>
-            <Button
-              onClick={handleStartGame}
-              className="text-base sm:text-lg h-14 w-full bg-gradient-to-r from-purple-500 via-indigo-600 to-purple-600 text-white shadow-xl hover:opacity-90 transition-all font-black uppercase rounded-2xl"
-            >
-              <Sparkles className="mr-2 h-5 w-5" /> Start Competition
-            </Button>
           </div>
         )}
 
         {gameState === "loading" && (
-          <div className="flex flex-col items-center gap-4 text-center py-12">
-            <Loader2 className="w-12 h-12 animate-spin text-primary" />
-            <p className="font-black text-sm uppercase tracking-wider animate-pulse">GENERATING CHALLENGES...</p>
+          <div className="flex flex-col items-center justify-center gap-4 text-center py-12 flex-1">
+            <Loader2 className="w-14 h-14 animate-spin text-primary" />
+            <p className="font-black text-sm sm:text-base uppercase tracking-wider animate-pulse">GENERATING CHALLENGES...</p>
           </div>
         )}
 
         {gameState !== "setup" && gameState !== "loading" && gameState !== "finished" && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center w-full max-w-6xl">
-            {/* Realistic Arcade Wheel (Desktop Left / Mobile Top) */}
-            <div className="lg:col-span-6 flex flex-col items-center justify-start w-full pt-6 sm:pt-10 pb-2">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch w-full flex-1 min-w-0">
+            {/* Realistic Arcade Wheel Stage (Desktop/Fullscreen Left) */}
+            <div className="lg:col-span-6 xl:col-span-7 flex flex-col items-center justify-center w-full rounded-3xl border border-primary/15 bg-muted/15 backdrop-blur-sm p-4 sm:p-6 lg:p-8 pt-8 sm:pt-10 shadow-inner min-w-0">
               <div
-                className="relative flex items-center justify-center select-none w-[210px] h-[210px] xs:w-[240px] xs:h-[240px] sm:w-[300px] sm:h-[300px] md:w-[360px] md:h-[360px] lg:w-[420px] lg:h-[420px] max-w-[90vw] max-h-[90vw] shrink-0"
+                className={cn(
+                  "relative flex items-center justify-center select-none max-w-[82vw] max-h-[82vw] shrink-0",
+                  isFullscreen
+                    ? "w-[230px] h-[230px] xs:w-[260px] xs:h-[260px] sm:w-[340px] sm:h-[340px] md:w-[400px] md:h-[400px] lg:w-[440px] lg:h-[440px] xl:w-[500px] xl:h-[500px]"
+                    : "w-[220px] h-[220px] xs:w-[250px] xs:h-[250px] sm:w-[310px] sm:h-[310px] md:w-[360px] md:h-[360px] lg:w-[400px] lg:h-[400px] xl:w-[440px] xl:h-[440px]"
+                )}
               >
                 {/* 3D Realistic Physical Needle / Flapper Pin at 12 o'clock */}
                 <div className="absolute -top-4 sm:-top-6 left-1/2 -translate-x-1/2 z-40 pointer-events-none flex flex-col items-center filter drop-shadow-[0_4px_8px_rgba(0,0,0,0.6)]">
@@ -519,32 +560,12 @@ export function SpinTheWheel({ slug, onToggleFullscreen }: { slug: string; onTog
                 </div>
               </div>
 
-              {/* Status Banner & Spin CTA */}
-              <div className="flex flex-col items-center gap-3 mt-5 w-full max-w-sm">
-                {landedSector && gameState === "spun" && (
-                  <div
-                    className="w-full p-3 rounded-2xl border-2 flex items-center justify-between shadow-lg animate-in zoom-in-95 duration-200"
-                    style={{ backgroundColor: `${landedSector.color}20`, borderColor: landedSector.color }}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-3xl">{landedSector.icon}</span>
-                      <div className="text-left">
-                        <p className="font-bold text-xs uppercase opacity-80">Sector Locked:</p>
-                        <p className="font-black text-sm uppercase" style={{ color: landedSector.color }}>
-                          {landedSector.name} ({landedSector.points} Pts)
-                        </p>
-                      </div>
-                    </div>
-                    <Badge className="font-black text-xs" style={{ backgroundColor: landedSector.color }}>
-                      {teams[currentTurn]?.name || "Team"}&apos;s Turn
-                    </Badge>
-                  </div>
-                )}
-
+              {/* Spin CTA */}
+              <div className="flex flex-col items-center gap-3 mt-6 w-full max-w-md">
                 <Button
                   onClick={handleSpin}
                   disabled={gameState !== "spinning"}
-                  className="font-black shadow-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 text-white uppercase tracking-wider h-13 sm:h-14 px-8 text-base sm:text-lg rounded-2xl w-full"
+                  className="font-black shadow-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 text-white uppercase tracking-wider h-14 px-8 text-base sm:text-lg rounded-2xl w-full"
                 >
                   {gameState === "spinning_animation" ? (
                     <>
@@ -559,32 +580,76 @@ export function SpinTheWheel({ slug, onToggleFullscreen }: { slug: string; onTog
               </div>
             </div>
 
-            {/* Team Leaderboard & Sector Grid (Desktop Right / Mobile Bottom) */}
-            <div className="lg:col-span-6 flex flex-col gap-5 w-full">
+            {/* Right Panel: Telemetry + Landed Prompt + Team Scoreboard & Sector Grid */}
+            <div className="lg:col-span-6 xl:col-span-5 flex flex-col justify-between gap-4 sm:gap-5 w-full min-w-0">
+              {/* Crisp Telemetry Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/30 bg-card/60 backdrop-blur-md px-4 py-3 shadow-sm">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="h-2.5 w-2.5 rounded-full bg-primary animate-pulse shrink-0" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Active Turn:</span>
+                  <span className="text-sm sm:text-base font-black text-foreground truncate">
+                    {teams[currentTurn]?.name || "Team"}
+                  </span>
+                </div>
+                <Badge variant="outline" className="font-mono text-xs px-2.5 py-0.5 bg-background/60">
+                  {WHEEL_SECTORS.length * teams.length - usedQuestionKeys.length} Sectors Left
+                </Badge>
+              </div>
+
+              {/* Landed Sector Prompt Banner */}
+              {landedSector && gameState === "spun" ? (
+                <div
+                  className="w-full p-4 rounded-2xl border-2 flex items-center justify-between gap-3 shadow-lg animate-in zoom-in-95 duration-200 backdrop-blur-md"
+                  style={{ backgroundColor: `${landedSector.color}20`, borderColor: landedSector.color }}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="text-3xl sm:text-4xl shrink-0">{landedSector.icon}</span>
+                    <div className="text-left min-w-0">
+                      <p className="font-bold text-[11px] uppercase tracking-wider opacity-80">Sector Locked — Tap Glowing Tile</p>
+                      <p className="font-black text-base sm:text-lg uppercase truncate" style={{ color: landedSector.color }}>
+                        {landedSector.name} ({landedSector.points} Pts)
+                      </p>
+                    </div>
+                  </div>
+                  <Badge className="font-black text-xs shrink-0 text-white" style={{ backgroundColor: landedSector.color }}>
+                    {teams[currentTurn]?.name || "Team"}&apos;s Turn
+                  </Badge>
+                </div>
+              ) : (
+                <div className="w-full p-4 rounded-2xl border border-dashed border-border/40 bg-muted/20 text-center">
+                  <p className="text-xs sm:text-sm font-semibold text-muted-foreground">
+                    {gameState === "spinning_animation"
+                      ? "Wheel in motion... watch the 12 o'clock needle!"
+                      : `Ready for ${teams[currentTurn]?.name || "Team"} to spin the wheel.`}
+                  </p>
+                </div>
+              )}
+
+              {/* Team Leaderboard & Sector Matrix */}
               <div
                 className={cn(
-                  "grid gap-4 w-full",
-                  teams.length === 2 ? "grid-cols-2" : teams.length === 3 ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-4"
+                  "grid gap-3 sm:gap-4 w-full flex-1",
+                  teams.length === 2 ? "grid-cols-1 sm:grid-cols-2" : teams.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2"
                 )}
               >
                 {teams.map((team, teamIndex) => (
-                  <div key={teamIndex} className="flex flex-col items-center gap-3">
+                  <div key={teamIndex} className="flex flex-col gap-3 rounded-2xl border border-border/30 bg-card/50 backdrop-blur-sm p-3 sm:p-4 min-w-0">
                     <div
                       className={cn(
-                        "p-3 sm:p-4 rounded-2xl shadow-md border-2 bg-card w-full transition-all text-center",
+                        "p-3 rounded-xl border-2 bg-background/70 w-full transition-all text-center",
                         currentTurn === teamIndex && gameState !== "spinning_animation"
-                          ? "border-primary ring-4 ring-primary/20 scale-[1.02]"
-                          : "border-border/40 opacity-80"
+                          ? "border-primary ring-2 ring-primary/25 shadow-md"
+                          : "border-border/30 opacity-80"
                       )}
                     >
                       <h3 className="font-black text-xs sm:text-sm truncate mb-1">{team.name}</h3>
-                      <div className="bg-primary/10 text-primary font-black text-center py-1 px-2 rounded-xl text-lg sm:text-2xl font-mono">
+                      <div className="bg-primary/10 text-primary font-black text-center py-1 px-2 rounded-lg text-xl sm:text-2xl font-mono">
                         {team.score}
                       </div>
                     </div>
 
                     {/* Sector Color Matrix */}
-                    <div className="grid grid-cols-3 gap-1.5 w-full">
+                    <div className="grid grid-cols-4 sm:grid-cols-3 gap-1.5 w-full">
                       {WHEEL_SECTORS.map((sector) => {
                         const isUsed = usedQuestionKeys.includes(`${sector.color}-${teamIndex}`);
                         const isTarget = gameState === "spun" && landedSector?.color === sector.color && currentTurn === teamIndex;
@@ -595,7 +660,7 @@ export function SpinTheWheel({ slug, onToggleFullscreen }: { slug: string; onTog
                             className={cn(
                               "aspect-square h-auto text-xs font-black border transition-all text-white rounded-xl p-1 relative",
                               isUsed && "bg-muted opacity-25 cursor-not-allowed",
-                              isTarget && "animate-bounce ring-4 ring-amber-400 shadow-lg scale-105"
+                              isTarget && "animate-bounce ring-4 ring-amber-400 shadow-lg scale-105 z-10"
                             )}
                             style={!isUsed ? { backgroundColor: sector.color } : {}}
                             onClick={() => handleQuestionSelect(sector.color, teamIndex)}
@@ -605,7 +670,7 @@ export function SpinTheWheel({ slug, onToggleFullscreen }: { slug: string; onTog
                             {isUsed ? (
                               <X className="h-3.5 w-3.5 text-foreground" />
                             ) : (
-                              <span className="text-xs sm:text-sm">{sector.icon}</span>
+                              <span className="text-sm sm:text-base">{sector.icon}</span>
                             )}
                           </Button>
                         );
@@ -619,7 +684,7 @@ export function SpinTheWheel({ slug, onToggleFullscreen }: { slug: string; onTog
         )}
       </CardContent>
 
-      <CardFooter className="w-full shrink-0 flex flex-col sm:flex-row justify-between items-center gap-3 p-4 sm:p-6 border-t border-border/10 bg-card/90">
+      <CardFooter className="w-full shrink-0 flex flex-col sm:flex-row justify-between items-center gap-3 px-4 sm:px-8 lg:px-12 py-4 sm:py-5 border-t border-border/15 bg-card/60 backdrop-blur-md">
         <Button variant="outline" asChild className="w-full sm:w-auto h-11 sm:h-12 px-6 rounded-xl font-bold">
           <Link href="/games">Back to Library</Link>
         </Button>

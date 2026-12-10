@@ -286,15 +286,15 @@ export function WheelOfFortune({ slug, onToggleFullscreen }: { slug: string; onT
   return (
     <Card
       className={cn(
-        "w-full max-w-5xl mx-auto flex flex-col justify-start rounded-2xl md:rounded-3xl border border-border/20 shadow-xl bg-card/80 backdrop-blur-sm transition-all duration-300 min-h-[calc(100dvh-4.5rem)]",
-        isFullscreen && "min-h-full border-none shadow-none rounded-none bg-transparent p-2 sm:p-6"
+        "w-full flex-1 max-w-full flex flex-col justify-between overflow-y-auto overflow-x-hidden rounded-2xl md:rounded-3xl border border-border/20 shadow-2xl bg-gradient-to-br from-card/90 via-card/80 to-indigo-950/20 backdrop-blur-xl transition-all duration-300 min-h-[calc(100dvh-4.5rem)]",
+        isFullscreen && "fixed inset-0 z-50 h-[100dvh] min-h-screen border-none shadow-none rounded-none max-w-none bg-background"
       )}
     >
       <CardHeader className={cn(
-        "text-center relative px-4 transition-all",
-        gameState !== "idle" && gameState !== "instructions" ? "pt-2 sm:pt-4 pb-1 sm:pb-2" : "pt-4 sm:pt-6 pb-2"
+        "text-center relative px-4 sm:px-8 lg:px-12 border-b border-border/15 shrink-0 transition-all",
+        gameState !== "idle" && gameState !== "instructions" ? "pt-12 sm:pt-4 pb-2.5" : "pt-12 sm:pt-6 pb-3"
       )}>
-        <div className="absolute top-2 left-2 sm:top-4 sm:left-4 flex items-center gap-1.5 z-20">
+        <div className="absolute top-3 left-3 sm:top-4 sm:left-6 flex items-center gap-1.5 z-20">
           <Button
             variant="ghost"
             size="sm"
@@ -308,7 +308,7 @@ export function WheelOfFortune({ slug, onToggleFullscreen }: { slug: string; onT
           </Button>
         </div>
 
-        <div className="absolute top-2 right-2 sm:top-4 sm:right-4 flex items-center gap-1.5 z-20">
+        <div className="absolute top-3 right-3 sm:top-4 sm:right-6 flex items-center gap-1.5 z-20">
           <Button
             variant="ghost"
             size="sm"
@@ -330,7 +330,7 @@ export function WheelOfFortune({ slug, onToggleFullscreen }: { slug: string; onT
         </div>
 
         <div className={cn("flex justify-center mb-1", gameState !== "idle" && gameState !== "instructions" && "hidden sm:flex")}>
-          <Icon className={cn("text-primary transition-all", isFullscreen ? "w-8 h-8 sm:w-12 sm:h-12" : "w-8 h-8 sm:w-12 sm:h-12")} />
+          <Icon className={cn("text-primary transition-all", isFullscreen ? "w-10 h-10 sm:w-12 sm:h-12" : "w-8 h-8 sm:w-12 sm:h-12")} />
         </div>
         <CardTitle className={cn(
           "font-black tracking-tight uppercase",
@@ -339,14 +339,14 @@ export function WheelOfFortune({ slug, onToggleFullscreen }: { slug: string; onT
           {game.title}
         </CardTitle>
         <CardDescription className={cn(
-          "text-xs sm:text-sm max-w-xl mx-auto",
+          "text-xs sm:text-sm max-w-2xl mx-auto",
           gameState !== "idle" && gameState !== "instructions" && "hidden sm:block"
         )}>
           {game.description}
         </CardDescription>
 
         {/* Category Filter Selection Bar */}
-        <div className="flex flex-wrap items-center justify-center gap-1.5 w-full max-w-xl mx-auto pt-2 pb-1">
+        <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 w-full pt-2 pb-1">
           {CATEGORIES.map((cat) => (
             <button
               key={cat.id}
@@ -354,7 +354,7 @@ export function WheelOfFortune({ slug, onToggleFullscreen }: { slug: string; onT
               onClick={() => handleCategoryChange(cat.id)}
               disabled={gameState === "spinning"}
               className={cn(
-                "px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-xl text-xs font-black transition-all flex items-center gap-1 border",
+                "px-2.5 sm:px-3.5 py-1 rounded-xl text-xs sm:text-sm font-black transition-all flex items-center gap-1.5 border",
                 selectedCategory === cat.id
                   ? "bg-primary text-primary-foreground border-primary shadow-sm scale-105"
                   : "bg-muted/40 hover:bg-muted text-muted-foreground border-border/40"
@@ -369,31 +369,31 @@ export function WheelOfFortune({ slug, onToggleFullscreen }: { slug: string; onT
 
       <CardContent
         className={cn(
-          "w-full flex-grow flex flex-col items-center justify-start p-2 sm:p-4 md:p-6 max-w-5xl mx-auto transition-all duration-300",
-          isInputFocused ? "pb-[65vh] sm:pb-[75vh]" : "pb-8 sm:pb-12"
+          "w-full flex-1 flex flex-col items-center justify-center px-4 sm:px-8 lg:px-12 py-4 sm:py-6 transition-all duration-300",
+          isInputFocused ? "pb-[65vh] sm:pb-[75vh]" : "pb-6 sm:pb-8"
         )}
       >
         {gameState === "idle" && (
-          <div className="flex flex-col items-center gap-5 text-center max-w-md mx-auto py-6 animate-in fade-in duration-200">
-            <div className="p-4 rounded-3xl bg-primary/10 text-primary">
-              <Sparkles className="w-12 h-12" />
+          <div className="w-full flex flex-col items-center justify-center gap-6 text-center p-6 sm:p-10 lg:p-14 rounded-3xl bg-gradient-to-br from-purple-500/10 via-card/60 to-indigo-500/10 border border-primary/20 shadow-xl backdrop-blur-md animate-in fade-in duration-200">
+            <div className="p-4 sm:p-5 rounded-3xl bg-primary/10 text-primary border border-primary/20">
+              <Sparkles className="w-12 h-12 sm:w-16 sm:h-16" />
             </div>
-            <div className="space-y-1.5">
-              <h3 className="font-black uppercase tracking-tight text-xl sm:text-2xl">
+            <div className="space-y-2 max-w-2xl">
+              <h3 className={cn("font-black uppercase tracking-tight", isFullscreen ? "text-2xl sm:text-4xl" : "text-xl sm:text-3xl")}>
                 {selectedCategory === "All" ? "Master Fortune Wheel" : `${selectedCategory} Verbs`}
               </h3>
-              <p className={cn("text-muted-foreground text-xs sm:text-sm")}>
+              <p className={cn("text-muted-foreground", isFullscreen ? "text-base sm:text-xl" : "text-xs sm:text-base")}>
                 Spin the realistic fortune wheel for fast-paced verb tense conjugation and sentence building!
               </p>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-              <Button onClick={() => setGameState("instructions")} variant="outline" className="h-11 sm:h-12 px-6 rounded-xl font-bold">
+              <Button onClick={() => setGameState("instructions")} variant="outline" className="h-12 sm:h-14 px-6 sm:px-8 rounded-2xl font-bold text-sm sm:text-base">
                 <HelpCircle className="mr-2 h-4 w-4" /> How to Play
               </Button>
               <Button
                 onClick={handleSpin}
-                className="h-11 sm:h-12 px-8 rounded-xl font-black bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white shadow-lg"
+                className="h-12 sm:h-14 px-8 sm:px-10 rounded-2xl font-black text-sm sm:text-base bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white shadow-xl"
               >
                 <Sparkles className="mr-2 h-5 w-5" /> Spin Wheel Now
               </Button>
@@ -404,38 +404,38 @@ export function WheelOfFortune({ slug, onToggleFullscreen }: { slug: string; onT
         {gameState === "instructions" && (
           <div
             className={cn(
-              "flex flex-col items-center justify-center gap-4 text-center bg-muted/50 rounded-2xl mx-auto border border-border/20 shadow-inner w-full animate-in zoom-in-95 duration-200",
-              isFullscreen ? "p-6 sm:p-12 max-w-3xl" : "p-5 sm:p-8 max-w-lg"
+              "flex flex-col items-center justify-center gap-6 text-center bg-muted/30 backdrop-blur-md rounded-3xl border border-primary/20 shadow-xl w-full animate-in zoom-in-95 duration-200",
+              isFullscreen ? "p-8 sm:p-12 lg:p-16" : "p-6 sm:p-10"
             )}
           >
-            <h3 className={cn("font-black uppercase tracking-wider text-center", isFullscreen ? "text-2xl sm:text-3xl" : "text-lg sm:text-xl")}>
+            <h3 className={cn("font-black uppercase tracking-wider text-center text-primary", isFullscreen ? "text-2xl sm:text-4xl" : "text-lg sm:text-2xl")}>
               How to Play
             </h3>
-            <div className={cn("text-left space-y-3 text-muted-foreground w-full", isFullscreen ? "text-base sm:text-lg" : "text-xs sm:text-sm")}>
-              <p className="flex items-start gap-2">
+            <div className={cn("grid grid-cols-1 md:grid-cols-2 gap-4 text-left text-muted-foreground w-full", isFullscreen ? "text-base sm:text-xl" : "text-xs sm:text-base")}>
+              <p className="flex items-start gap-2.5 p-4 rounded-2xl bg-card/60 border border-border/30">
                 <span className="font-bold text-primary">1.</span>
                 <span>Select a verb focus category or spin the Master Wheel.</span>
               </p>
-              <p className="flex items-start gap-2">
+              <p className="flex items-start gap-2.5 p-4 rounded-2xl bg-card/60 border border-border/30">
                 <span className="font-bold text-primary">2.</span>
                 <span>Initiate the spin — watch the words spin past the top ticker pin.</span>
               </p>
-              <p className="flex items-start gap-2">
+              <p className="flex items-start gap-2.5 p-4 rounded-2xl bg-card/60 border border-border/30">
                 <span className="font-bold text-primary">3.</span>
                 <span>When the needle stops on a verb, practice formulating the Past Simple, Present Continuous, and Future Tenses.</span>
               </p>
-              <p className="flex items-start gap-2">
+              <p className="flex items-start gap-2.5 p-4 rounded-2xl bg-card/60 border border-border/30">
                 <span className="font-bold text-primary">4.</span>
                 <span>Listen to native pronunciation to master regular and irregular verb inflection!</span>
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto mt-4">
-              <Button onClick={() => setGameState("idle")} variant="outline" className="h-10 sm:h-11 px-5 rounded-xl font-bold">
+            <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto mt-2">
+              <Button onClick={() => setGameState("idle")} variant="outline" className="h-11 sm:h-12 px-6 rounded-xl font-bold">
                 Back
               </Button>
               <Button
                 onClick={handleSpin}
-                className="h-10 sm:h-11 px-8 rounded-xl font-black bg-gradient-to-r from-purple-500 to-indigo-600 text-white shadow-lg"
+                className="h-11 sm:h-12 px-8 rounded-xl font-black bg-gradient-to-r from-purple-500 to-indigo-600 text-white shadow-lg"
               >
                 Spin the Wheel!
               </Button>
@@ -444,11 +444,14 @@ export function WheelOfFortune({ slug, onToggleFullscreen }: { slug: string; onT
         )}
 
         {(gameState === "spinning" || gameState === "result") && (
-          <div className="w-full max-w-5xl mx-auto py-2 flex flex-col lg:grid lg:grid-cols-12 gap-6 lg:gap-10 items-center justify-center">
+          <div className="w-full flex-1 py-2 flex flex-col lg:grid lg:grid-cols-12 gap-6 lg:gap-10 items-center justify-center">
             {/* Realistic Fortune Wheel (Desktop Left / Mobile Top) */}
-            <div className="lg:col-span-6 flex flex-col items-center justify-start w-full pt-6 sm:pt-10 pb-2">
+            <div className="lg:col-span-6 flex flex-col items-center justify-center w-full pt-6 sm:pt-8 pb-2">
               <div
-                className="relative flex items-center justify-center select-none w-[210px] h-[210px] xs:w-[240px] xs:h-[240px] sm:w-[300px] sm:h-[300px] md:w-[360px] md:h-[360px] lg:w-[420px] lg:h-[420px] max-w-[90vw] max-h-[90vw] shrink-0"
+                className={cn(
+                  "relative flex items-center justify-center select-none w-[230px] h-[230px] xs:w-[260px] xs:h-[260px] sm:w-[320px] sm:h-[320px] md:w-[380px] md:h-[380px] lg:w-[440px] lg:h-[440px] xl:w-[480px] xl:h-[480px] max-w-[88vw] max-h-[88vw] shrink-0",
+                  isFullscreen && "lg:w-[480px] lg:h-[480px] xl:w-[540px] xl:h-[540px]"
+                )}
               >
                 {/* 3D Realistic Physical Needle / Flapper Pin at 12 o'clock */}
                 <div className="absolute -top-4 sm:-top-6 left-1/2 -translate-x-1/2 z-40 pointer-events-none flex flex-col items-center filter drop-shadow-[0_4px_8px_rgba(0,0,0,0.6)]">
@@ -598,9 +601,9 @@ export function WheelOfFortune({ slug, onToggleFullscreen }: { slug: string; onT
             </div>
 
             {/* Verb Intelligence & Challenge Side (Desktop Right / Mobile Bottom) */}
-            <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left gap-4 w-full">
+            <div className="lg:col-span-6 flex flex-col items-center lg:items-stretch text-center lg:text-left gap-4 w-full min-w-0">
               {/* Mastery Progress Tracker */}
-              <div className="w-full p-3 sm:p-4 rounded-2xl bg-card border border-border/30 shadow-sm flex flex-col gap-2">
+              <div className="w-full p-3.5 sm:p-5 rounded-2xl bg-card/70 backdrop-blur-md border border-border/30 shadow-sm flex flex-col gap-2">
                 <div className="flex justify-between items-center text-xs font-bold">
                   <span className="text-muted-foreground uppercase tracking-wider text-[11px] flex items-center gap-1.5">
                     <Zap className="w-3.5 h-3.5 text-primary" />
@@ -634,7 +637,7 @@ export function WheelOfFortune({ slug, onToggleFullscreen }: { slug: string; onT
 
               {gameState === "result" && result && (
                 <div className="flex flex-col items-center lg:items-start gap-4 animate-in zoom-in-95 duration-300 w-full">
-                  <div className="p-5 sm:p-7 rounded-2xl bg-primary/10 border-2 border-primary/40 shadow-xl w-full">
+                  <div className="p-5 sm:p-7 rounded-2xl bg-gradient-to-br from-primary/15 via-card/70 to-indigo-500/10 backdrop-blur-md border-2 border-primary/40 shadow-xl w-full">
                     <div className="flex items-center justify-between mb-1.5">
                       <p className="font-bold uppercase tracking-widest text-muted-foreground text-xs sm:text-sm">
                         Target Verb Selected:
@@ -819,7 +822,7 @@ export function WheelOfFortune({ slug, onToggleFullscreen }: { slug: string; onT
         )}
       </CardContent>
 
-      <CardFooter className="w-full shrink-0 flex flex-col sm:flex-row justify-between items-center gap-3 p-4 sm:p-6 border-t border-border/10 bg-card/90">
+      <CardFooter className="w-full shrink-0 flex flex-col sm:flex-row justify-between items-center gap-3 px-4 sm:px-8 lg:px-12 py-4 sm:py-5 border-t border-border/15 bg-card/40 backdrop-blur-md">
         <Button variant="outline" asChild size="sm" className="w-full sm:w-auto h-9 sm:h-10 px-4 text-xs sm:text-sm font-semibold rounded-xl">
           <Link href="/games">Back to Library</Link>
         </Button>

@@ -450,7 +450,7 @@ export function SpellingBee({ slug, onToggleFullscreen }: { slug: string; onTogg
     switch (gameState) {
       case "setup":
         return (
-          <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-6 p-4 sm:p-8 bg-muted/20 border border-border/30 rounded-3xl shadow-sm animate-in fade-in zoom-in-95 duration-200">
+          <div className="w-full flex-1 grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 p-5 sm:p-8 lg:p-10 bg-gradient-to-br from-amber-950/15 via-card/70 to-orange-950/15 backdrop-blur-md border border-amber-500/25 rounded-3xl shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             {/* Tournament Settings */}
             <div className="flex flex-col justify-between space-y-6">
               <div className="space-y-4">
@@ -647,36 +647,39 @@ export function SpellingBee({ slug, onToggleFullscreen }: { slug: string; onTogg
 
       case "instructions":
         return (
-          <div className="w-full max-w-2xl bg-card border border-border/30 rounded-3xl p-6 sm:p-8 shadow-xl space-y-6 animate-in fade-in zoom-in-95 duration-200">
+          <div className={cn(
+            "w-full flex-1 flex flex-col justify-center bg-gradient-to-br from-amber-950/20 via-card/75 to-orange-950/15 backdrop-blur-md border border-amber-500/25 rounded-3xl p-6 sm:p-10 lg:p-12 shadow-2xl space-y-6 sm:space-y-8 animate-in fade-in zoom-in-95 duration-200",
+            isFullscreen && "p-10 sm:p-14"
+          )}>
             <div className="text-center space-y-2">
-              <div className="inline-flex p-3 rounded-2xl bg-amber-500/10 text-amber-500 mb-1">
-                <Icon className="w-8 h-8" />
+              <div className="inline-flex p-3 rounded-2xl bg-amber-500/15 text-amber-500 mb-1 border border-amber-500/25">
+                <Icon className="w-8 h-8 sm:w-10 sm:h-10" />
               </div>
-              <h3 className="font-black uppercase tracking-wider text-xl sm:text-2xl">Spelling Bee Rules</h3>
-              <p className="text-xs sm:text-sm text-muted-foreground">Test your listening comprehension and vocabulary spelling skills in a head-to-head arena.</p>
+              <h3 className={cn("font-black uppercase tracking-wider text-xl sm:text-3xl", isFullscreen && "text-3xl sm:text-4xl")}>Spelling Bee Rules</h3>
+              <p className={cn("text-xs sm:text-base text-muted-foreground max-w-2xl mx-auto", isFullscreen && "text-lg sm:text-xl")}>Test your listening comprehension and vocabulary spelling skills in a head-to-head arena.</p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="p-4 rounded-2xl bg-muted/30 border border-border/40 text-center space-y-2">
-                <div className="w-8 h-8 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 font-black text-sm flex items-center justify-center mx-auto">1</div>
-                <h4 className="font-black text-xs uppercase tracking-wider">Listen Carefully</h4>
-                <p className="text-[11px] text-muted-foreground leading-relaxed">Click the listen button to hear the target word pronounced aloud with high-fidelity speech synthesis.</p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+              <div className="p-5 sm:p-6 rounded-2xl bg-background/40 border border-border/40 text-center space-y-2.5">
+                <div className="w-9 h-9 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 font-black text-sm flex items-center justify-center mx-auto">1</div>
+                <h4 className="font-black text-xs sm:text-sm uppercase tracking-wider">Listen Carefully</h4>
+                <p className={cn("text-xs sm:text-sm text-muted-foreground leading-relaxed", isFullscreen && "text-base")}>Click the listen button to hear the target word pronounced aloud with high-fidelity speech synthesis.</p>
               </div>
-              <div className="p-4 rounded-2xl bg-muted/30 border border-border/40 text-center space-y-2">
-                <div className="w-8 h-8 rounded-full bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 font-black text-sm flex items-center justify-center mx-auto">2</div>
-                <h4 className="font-black text-xs uppercase tracking-wider">Get Clues</h4>
-                <p className="text-[11px] text-muted-foreground leading-relaxed">Stuck on the word? Click "Get Hint" to reveal its dictionary definition and an example sentence.</p>
+              <div className="p-5 sm:p-6 rounded-2xl bg-background/40 border border-border/40 text-center space-y-2.5">
+                <div className="w-9 h-9 rounded-full bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 font-black text-sm flex items-center justify-center mx-auto">2</div>
+                <h4 className="font-black text-xs sm:text-sm uppercase tracking-wider">Get Clues</h4>
+                <p className={cn("text-xs sm:text-sm text-muted-foreground leading-relaxed", isFullscreen && "text-base")}>Stuck on the word? Click &ldquo;Get Clue / Intel&rdquo; to reveal its dictionary definition and an example sentence.</p>
               </div>
-              <div className="p-4 rounded-2xl bg-muted/30 border border-border/40 text-center space-y-2">
-                <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-black text-sm flex items-center justify-center mx-auto">3</div>
-                <h4 className="font-black text-xs uppercase tracking-wider">Score & Manage Clock</h4>
-                <p className="text-[11px] text-muted-foreground leading-relaxed">Manage your team's match time bank. Clock counts down while you answer and pauses between turns. Highest points wins!</p>
+              <div className="p-5 sm:p-6 rounded-2xl bg-background/40 border border-border/40 text-center space-y-2.5">
+                <div className="w-9 h-9 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-black text-sm flex items-center justify-center mx-auto">3</div>
+                <h4 className="font-black text-xs sm:text-sm uppercase tracking-wider">Score &amp; Manage Clock</h4>
+                <p className={cn("text-xs sm:text-sm text-muted-foreground leading-relaxed", isFullscreen && "text-base")}>Manage your team&apos;s match time bank. Clock counts down while you answer and pauses between turns. Highest points wins!</p>
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
-              <Button onClick={() => setGameState('setup')} className="w-full h-12 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black uppercase tracking-wider rounded-xl shadow-md">
-                Configure Teams & Play
+            <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
+              <Button onClick={() => setGameState('setup')} className="w-full sm:w-auto sm:min-w-[280px] h-12 sm:h-14 px-8 bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black uppercase tracking-wider rounded-2xl shadow-lg text-sm sm:text-base">
+                Configure Teams &amp; Play
               </Button>
             </div>
           </div>
@@ -701,9 +704,9 @@ export function SpellingBee({ slug, onToggleFullscreen }: { slug: string; onTogg
         const activeTheme = TEAM_THEMES[currentTurn % TEAM_THEMES.length];
 
         return (
-          <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="w-full flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
             {/* Mobile Top Score Bar (Visible on mobile/tablet, hidden on desktop lg) */}
-            <div className="col-span-12 lg:hidden flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
+            <div className="col-span-12 lg:hidden flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar w-full min-w-0">
               {teams.map((t, idx) => {
                 const tTheme = TEAM_THEMES[idx % TEAM_THEMES.length];
                 const isCurrent = idx === currentTurn;
@@ -1066,7 +1069,7 @@ export function SpellingBee({ slug, onToggleFullscreen }: { slug: string; onTogg
         const isTie = sortedTeams.length > 1 && sortedTeams[0].score === sortedTeams[1].score && sortedTeams[0].score > 0;
 
         return (
-          <div className="w-full max-w-2xl flex flex-col items-center gap-6 p-6 sm:p-8 bg-card border border-border/40 rounded-3xl shadow-xl text-center animate-in zoom-in-95 duration-300">
+          <div className="w-full flex-1 flex flex-col items-center justify-center gap-6 p-6 sm:p-10 lg:p-12 bg-gradient-to-br from-amber-950/20 via-card/75 to-orange-950/15 backdrop-blur-md border border-amber-500/30 rounded-3xl shadow-2xl text-center animate-in zoom-in-95 duration-300">
             <div className="relative">
               <Trophy className="text-amber-400 drop-shadow-[0_0_25px_rgba(251,191,36,0.6)] h-20 w-20 sm:h-24 sm:w-24 animate-pulse mx-auto"/>
               <Crown className="w-8 h-8 text-amber-500 absolute -top-3 -right-2 animate-bounce" />
@@ -1150,21 +1153,42 @@ export function SpellingBee({ slug, onToggleFullscreen }: { slug: string; onTogg
 
       default:
         return (
-          <div className="flex flex-col items-center gap-5 text-center max-w-md py-6">
-            <div className="p-4 rounded-3xl bg-amber-500/10 text-amber-500">
-              <Icon className="w-12 h-12" />
+          <div className="w-full flex-1 flex flex-col justify-center gap-6 sm:gap-8 py-4">
+            <div className={cn(
+              "w-full rounded-3xl bg-gradient-to-br from-amber-950/30 via-card/70 to-orange-950/25 backdrop-blur-md border border-amber-500/30 shadow-2xl p-6 sm:p-10 lg:p-14 text-center flex flex-col items-center gap-5 sm:gap-7",
+              isFullscreen && "p-10 sm:p-16 gap-8"
+            )}>
+              <div className="p-4 rounded-3xl bg-amber-500/15 text-amber-500 border border-amber-500/25">
+                <Icon className="w-12 h-12 sm:w-14 sm:h-14" />
+              </div>
+              <div className="space-y-3 max-w-3xl">
+                <h3 className={cn("text-2xl sm:text-4xl lg:text-5xl font-black uppercase tracking-tight", isFullscreen && "text-4xl sm:text-5xl lg:text-6xl")}>Arena Awaits</h3>
+                <p className={cn("text-sm sm:text-lg lg:text-xl text-muted-foreground leading-relaxed", isFullscreen && "text-xl sm:text-2xl")}>Ready to prove your spelling dominance? Form teams, hear native pronunciation, and compete for the crown!</p>
+              </div>
+              <Button 
+                type="button"
+                onClick={() => setGameState('instructions')} 
+                size="lg"
+                className={cn("w-full sm:w-auto h-12 sm:h-14 px-8 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 text-white font-black shadow-lg rounded-2xl uppercase tracking-wider text-sm sm:text-base", isFullscreen && "h-16 px-12 text-xl")}
+              >
+                <Sparkles className="mr-2 h-5 w-5" /> Initialize Bee
+              </Button>
             </div>
-            <div className="space-y-2">
-              <h3 className="text-xl font-black uppercase tracking-tight">Arena Awaits</h3>
-              <p className="text-sm text-muted-foreground">Ready to prove your spelling dominance? Form teams and compete!</p>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="p-5 rounded-2xl bg-card/60 backdrop-blur-sm border border-amber-500/20 flex flex-col gap-1.5">
+                <span className="text-xs font-black uppercase tracking-wider text-amber-500">01 · Crystal Audio</span>
+                <p className="text-sm text-muted-foreground">Instant natural speech synthesis with normal and slow enunciation modes.</p>
+              </div>
+              <div className="p-5 rounded-2xl bg-card/60 backdrop-blur-sm border border-indigo-500/20 flex flex-col gap-1.5">
+                <span className="text-xs font-black uppercase tracking-wider text-indigo-400">02 · Team Chess Clock</span>
+                <p className="text-sm text-muted-foreground">Play untimed or enable per-team time banks for high-stakes blitz rounds.</p>
+              </div>
+              <div className="p-5 rounded-2xl bg-card/60 backdrop-blur-sm border border-emerald-500/20 flex flex-col gap-1.5">
+                <span className="text-xs font-black uppercase tracking-wider text-emerald-400">03 · Live Standings</span>
+                <p className="text-sm text-muted-foreground">Track up to 4 competing teams with real-time leaderboard rankings.</p>
+              </div>
             </div>
-            <Button 
-              type="button"
-              onClick={() => setGameState('instructions')} 
-              className="w-full sm:w-auto h-12 px-8 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 text-white font-black shadow-lg rounded-xl uppercase tracking-wider"
-            >
-              <Sparkles className="mr-2 h-4 w-4" /> Initialize Bee
-            </Button>
           </div>
         );
     }
@@ -1172,34 +1196,36 @@ export function SpellingBee({ slug, onToggleFullscreen }: { slug: string; onTogg
 
   return (
     <Card className={cn(
-        "w-full flex-1 min-h-[calc(100dvh-4.5rem)] max-w-full flex flex-col justify-between overflow-y-auto overflow-x-hidden rounded-2xl md:rounded-3xl border border-border/20 shadow-xl bg-card/80 backdrop-blur-sm transition-all duration-300",
+        "w-full flex-1 min-h-[calc(100dvh-4.5rem)] max-w-full flex flex-col justify-between overflow-y-auto overflow-x-hidden rounded-2xl md:rounded-3xl border border-amber-500/20 shadow-2xl bg-card/85 backdrop-blur-md transition-all duration-300",
         isFullscreen && "fixed inset-0 z-50 min-h-screen rounded-none border-none max-w-none p-2 sm:p-6 bg-background"
       )}>
-      <CardHeader className="text-center relative p-4 sm:p-6 pb-2">
+      <CardHeader className="text-center relative shrink-0 px-4 sm:px-8 lg:px-12 pt-5 pb-3 border-b border-amber-500/10 bg-gradient-to-b from-amber-500/5 to-transparent">
         <Button
           variant="ghost"
           size="sm"
-          className="absolute top-3 right-3 sm:top-4 sm:right-4 h-auto p-1.5 sm:p-2 gap-1 text-muted-foreground hover:text-foreground z-[100]"
+          className="absolute top-3 right-3 sm:top-4 sm:right-6 h-auto p-1.5 sm:p-2 gap-1 text-muted-foreground hover:text-foreground z-[100]"
           onClick={onToggleFullscreen}
         >
           {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
           <span className="text-[10px] font-bold uppercase">{isFullscreen ? 'Exit' : 'Full'}</span>
         </Button>
-        <div className="flex justify-center mb-2">
-          <Icon className="w-10 h-10 sm:w-14 sm:h-14 text-amber-500" />
-        </div>
-        <CardTitle className={cn("font-black tracking-tight uppercase", isFullscreen ? "text-2xl sm:text-4xl md:text-5xl" : "text-xl sm:text-3xl")}>{game.title}</CardTitle>
-        <CardDescription className="text-xs sm:text-sm md:text-base max-w-xl mx-auto">{game.description}</CardDescription>
+        {!isFullscreen && (
+          <div className="flex justify-center mb-2">
+            <Icon className="w-10 h-10 sm:w-12 sm:h-12 text-amber-500" />
+          </div>
+        )}
+        <CardTitle className={cn("font-black tracking-tight uppercase px-12", isFullscreen ? "text-3xl sm:text-4xl md:text-5xl" : "text-xl sm:text-3xl md:text-4xl")}>{game.title}</CardTitle>
+        <CardDescription className={cn("text-xs sm:text-sm md:text-base max-w-2xl mx-auto", isFullscreen && "sm:text-xl mt-1")}>{game.description}</CardDescription>
         {gameState !== 'setup' && gameState !== 'idle' && (
           <div className="flex justify-center pt-2">
             <Badge variant="outline" className="text-xs sm:text-sm px-3 py-0.5 border-amber-500/30 text-amber-600 dark:text-amber-400 font-bold">{difficulty.toUpperCase()}</Badge>
           </div>
         )}
       </CardHeader>
-      <CardContent className="flex-grow flex flex-col items-center justify-center p-3 sm:p-6 md:p-8 w-full max-w-6xl mx-auto overflow-y-auto overflow-x-hidden custom-scrollbar">
+      <CardContent className="flex-1 flex flex-col items-stretch justify-center px-4 sm:px-8 lg:px-12 py-5 sm:py-8 w-full overflow-y-auto overflow-x-hidden custom-scrollbar">
         {renderContent()}
       </CardContent>
-      <CardFooter className="flex flex-col sm:flex-row justify-between items-center gap-3 p-4 sm:p-6 border-t border-border/10 w-full shrink-0">
+      <CardFooter className="flex flex-col sm:flex-row justify-between items-center gap-3 px-4 sm:px-8 lg:px-12 py-4 sm:py-5 border-t border-border/15 w-full shrink-0">
         <Button variant="outline" asChild className="w-full sm:w-auto h-11 sm:h-12 px-6 rounded-xl font-bold">
           <Link href="/games">Back to Library</Link>
         </Button>
