@@ -354,7 +354,7 @@ export function ContextDetective({ slug, onToggleFullscreen }: { slug: string; o
       case 'answered':
         if (!challenge) return null;
         return (
-          <div className="w-full flex flex-col items-center gap-8 max-w-5xl">
+          <div className="w-full flex flex-col items-center gap-6 sm:gap-8 max-w-5xl mx-auto">
             <div className={cn("w-full grid grid-cols-1 sm:grid-cols-3 gap-4 text-center font-black uppercase tracking-widest", isFullscreen && "max-w-4xl")}>
               <div className="p-4 bg-muted/20 rounded-2xl shadow-inner border-2 border-primary/10">
                 <p className="text-xs opacity-60">Round</p>
@@ -507,7 +507,7 @@ export function ContextDetective({ slug, onToggleFullscreen }: { slug: string; o
         </div>
       </CardHeader>
       <CardContent className={cn(
-          "space-y-4 sm:space-y-6 text-center flex flex-col items-stretch justify-start w-full max-w-full overflow-y-auto overflow-x-hidden pb-16",
+          "space-y-4 sm:space-y-6 text-center flex flex-col items-center justify-center w-full max-w-full overflow-y-auto overflow-x-hidden pb-16",
           isFullscreen ? "min-h-0 flex-1 max-w-6xl mx-auto w-full px-3 sm:px-12" : "w-full flex-1 min-h-[calc(100dvh-16rem)] p-3 sm:p-6 lg:p-8"
       )}>
         {renderContent()}

@@ -314,11 +314,13 @@ export function AlgebraicAbyss({ slug, onToggleFullscreen }: { slug: string; onT
   const handleStartGame = () => {
     playSfx("click");
     setScore(0);
-    setRound(0);
+    setRound(1);
     setCombo(0);
     setHighestCombo(0);
     setCorrectAnswersCount(0);
-    startNextRound();
+    setCurrentProblem(generateProblem());
+    setTimeLeft(timerLimit);
+    setGameState("playing");
   };
 
   const handleAbortGame = React.useCallback(() => {
@@ -379,11 +381,16 @@ export function AlgebraicAbyss({ slug, onToggleFullscreen }: { slug: string; onT
       explanation: currentProblem.stepsExplanation
     });
     setGameState("showing_result");
+  }, [gameState, currentProblem, timeLeft, combo, playSfx]);
 
-    timerRef.current = setTimeout(() => {
+  // Auto-advance to next round after showing result (isolated from countdown cleanup)
+  React.useEffect(() => {
+    if (gameState !== "showing_result") return;
+    const nextTimer = setTimeout(() => {
       startNextRound();
     }, 1800);
-  }, [gameState, currentProblem, timeLeft, combo, playSfx, startNextRound]);
+    return () => clearTimeout(nextTimer);
+  }, [gameState, startNextRound]);
 
   // Live Timer Countdown Effect
   React.useEffect(() => {

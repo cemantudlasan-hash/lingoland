@@ -128,10 +128,26 @@ export function ArithmeticAce({ slug, onToggleFullscreen }: { slug: string; onTo
     return roomData && roomData.hostId && myUid ? roomData.hostId === myUid : isHost;
   }, [gameMode, roomData, myUid, isHost]);
 
+  const cardRef = React.useRef<HTMLDivElement | null>(null);
+
   React.useEffect(() => {
-    const handler = () => setIsFullscreen(!!document.fullscreenElement);
-    document.addEventListener('fullscreenchange', handler);
-    return () => document.removeEventListener('fullscreenchange', handler);
+    const syncFs = () => {
+      const fsContainer = cardRef.current?.closest('[data-fullscreen-container]');
+      const cssFs = fsContainer?.getAttribute('data-fullscreen-container') === 'true';
+      setIsFullscreen(!!document.fullscreenElement || cssFs);
+    };
+    syncFs();
+    document.addEventListener('fullscreenchange', syncFs);
+    const fsContainer = cardRef.current?.closest('[data-fullscreen-container]');
+    let observer: MutationObserver | null = null;
+    if (fsContainer) {
+      observer = new MutationObserver(syncFs);
+      observer.observe(fsContainer, { attributes: true, attributeFilter: ['data-fullscreen-container'] });
+    }
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFs);
+      observer?.disconnect();
+    };
   }, []);
 
   // Session Recovery
@@ -1346,12 +1362,15 @@ export function ArithmeticAce({ slug, onToggleFullscreen }: { slug: string; onTo
   if (!game) return null;
 
   return (
-    <Card className={cn(
-        "w-full transition-all duration-500 flex flex-col justify-between",
+    <Card
+      ref={cardRef}
+      className={cn(
+        "w-full transition-all duration-500 flex flex-col justify-between overflow-hidden",
         isFullscreen 
-          ? "min-h-screen rounded-none border-none max-w-none bg-background justify-center" 
+          ? "h-[100dvh] min-h-[100dvh] rounded-none border-none max-w-none bg-background" 
           : "w-full flex-1 min-h-[calc(100dvh-4.5rem)] rounded-2xl md:rounded-3xl bg-card/90 backdrop-blur-xl border border-white/10 shadow-2xl"
-      )}>
+      )}
+    >
       <CardHeader className="text-center relative px-3 sm:px-6 py-3 border-b border-white/10 shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 sm:gap-3">
@@ -1411,7 +1430,7 @@ export function ArithmeticAce({ slug, onToggleFullscreen }: { slug: string; onTo
         </div>
       </CardHeader>
 
-      <CardContent className={cn("flex-1 w-full flex flex-col items-stretch justify-start p-3 sm:p-6 lg:p-8 overflow-y-auto space-y-6 pb-16", isFullscreen ? "min-h-[60vh]" : "min-h-[calc(100dvh-16rem)]")}>
+      <CardContent className={cn("flex-1 min-h-0 w-full flex flex-col items-center justify-center p-3 sm:p-6 lg:p-8 overflow-y-auto", isFullscreen ? "p-4 sm:p-8" : "")}>
         {gameMode === 'multi' ? (
           <>
             {isEditingQuestions ? (
@@ -1429,7 +1448,7 @@ export function ArithmeticAce({ slug, onToggleFullscreen }: { slug: string; onTo
         ) : (
           <>
             {gameState === "idle" && (
-              <div className="w-full max-w-4xl mx-auto space-y-6 py-2">
+              <div className="w-full max-w-6xl mx-auto flex-1 flex flex-col justify-center space-y-6 py-2">
                 {/* Stats Strip */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div className="bg-slate-900/60 border border-blue-500/20 rounded-2xl p-3 sm:p-4 backdrop-blur-md">
@@ -1508,17 +1527,17 @@ export function ArithmeticAce({ slug, onToggleFullscreen }: { slug: string; onTo
             )}
 
             {gameState === "selecting_category" && (
-                <div className={cn("flex flex-col gap-6 w-full items-center", isFullscreen ? "max-w-5xl" : "max-w-2xl")}>
-                    <p className={cn("text-center text-muted-foreground uppercase font-black tracking-widest", isFullscreen ? "text-3xl" : "text-sm")}>Select Operation:</p>
-                    <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-4 w-full", isFullscreen && "grid-cols-2 gap-8")}>
+                <div className={cn("flex flex-col gap-6 w-full mx-auto items-center justify-center flex-1", isFullscreen ? "max-w-6xl" : "max-w-5xl")}>
+                    <p className={cn("text-center text-muted-foreground uppercase font-black tracking-widest", isFullscreen ? "text-3xl" : "text-base sm:text-lg")}>Select Operation:</p>
+                    <div className={cn("grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 w-full", isFullscreen && "grid-cols-2 gap-6 sm:gap-8")}>
                         {CATEGORIES.map((cat, idx) => (
                             <Button 
                                 key={cat.label} 
                                 onClick={() => handleSelectCategory(cat.label)} 
                                 className={cn(
-                                    "h-20 text-xl font-black uppercase tracking-widest border-4 shadow-lg transition-transform hover:scale-105",
+                                    "h-20 sm:h-24 text-xl sm:text-2xl font-black uppercase tracking-widest border-4 shadow-lg transition-transform hover:scale-[1.02]",
                                     cat.color,
-                                    isFullscreen && "h-32 text-4xl rounded-3xl",
+                                    isFullscreen && "h-28 sm:h-36 text-2xl sm:text-4xl rounded-3xl",
                                     idx === 4 && "sm:col-span-2"
                                 )}
                             >
@@ -1531,44 +1550,44 @@ export function ArithmeticAce({ slug, onToggleFullscreen }: { slug: string; onTo
             )}
 
             {gameState === "selecting_difficulty" && (
-              <div className="flex flex-col gap-6 w-full max-w-sm">
-                <p className={cn("text-center text-muted-foreground uppercase font-black tracking-widest", isFullscreen ? "text-2xl" : "text-sm")}>Choose Challenge Level:</p>
+              <div className="flex flex-col gap-5 sm:gap-6 w-full max-w-2xl mx-auto flex-1 justify-center">
+                <p className={cn("text-center text-muted-foreground uppercase font-black tracking-widest", isFullscreen ? "text-3xl" : "text-base sm:text-lg")}>Choose Challenge Level:</p>
                 {['beginner', 'intermediate', 'advanced'].map(level => (
-                  <Button key={level} onClick={() => handleStartGame(level as SkillLevel)} className={cn("h-16 text-xl font-bold uppercase tracking-widest", isFullscreen && "h-24 text-3xl rounded-2xl")}>
+                  <Button key={level} onClick={() => handleStartGame(level as SkillLevel)} className={cn("h-16 sm:h-20 text-xl sm:text-2xl font-bold uppercase tracking-widest", isFullscreen && "h-24 text-3xl rounded-2xl")}>
                     {level}
                   </Button>
                 ))}
-                <Button variant="ghost" onClick={() => setGameState('selecting_category')} className="uppercase font-bold opacity-50">Back to Operations</Button>
+                <Button variant="ghost" onClick={() => setGameState('selecting_category')} className="uppercase font-bold opacity-60 hover:opacity-100">Back to Operations</Button>
               </div>
             )}
 
             {(gameState === "playing" || gameState === "answered") && problem && (
-              <div className="w-full max-w-4xl flex flex-col items-center gap-4 sm:gap-8 md:gap-12">
-                <div className="w-full space-y-2">
-                    <div className="flex justify-between font-black uppercase text-xs tracking-widest text-muted-foreground">
+              <div className="w-full max-w-6xl mx-auto flex-1 flex flex-col items-center justify-between gap-4 sm:gap-6 py-2">
+                <div className="w-full space-y-2 shrink-0">
+                    <div className="flex justify-between font-black uppercase text-xs sm:text-sm tracking-widest text-muted-foreground">
                         <span>Time Sync</span>
                         <span>{timeLeft}s</span>
                     </div>
-                    <Progress value={(timeLeft / TIMER_LIMIT) * 100} className="h-3" />
+                    <Progress value={(timeLeft / TIMER_LIMIT) * 100} className="h-3 sm:h-4" />
                 </div>
 
                 <div className={cn(
-                    "font-black text-center tabular-nums transition-all my-2 sm:my-4",
-                    isFullscreen ? "text-[15vw] leading-none" : "text-5xl sm:text-6xl md:text-7xl lg:text-8xl"
+                    "flex-1 flex items-center justify-center font-black text-center tabular-nums transition-all my-2",
+                    isFullscreen ? "text-[14vw] sm:text-[12vw] leading-none" : "text-6xl sm:text-7xl md:text-8xl lg:text-9xl"
                 )}>
                     {problem.question}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 sm:gap-6 w-full">
+                <div className="grid grid-cols-2 gap-3 sm:gap-6 w-full shrink-0">
                     {problem.options.map(opt => (
                         <Button
                             key={opt}
                             variant={gameState === 'answered' ? (opt === problem.answer ? 'secondary' : 'destructive') : 'outline'}
                             onClick={() => handleAnswer(opt)}
                             className={cn(
-                                "h-14 sm:h-16 md:h-24 text-xl sm:text-2xl md:text-4xl font-black rounded-3xl transition-all border-4 shadow-lg",
-                                gameState === 'answered' && opt === problem.answer && "bg-green-500 text-white border-green-400 scale-105",
-                                isFullscreen && "h-16 sm:h-20 md:h-32 text-2xl sm:text-3xl md:text-6xl"
+                                "h-16 sm:h-20 md:h-28 text-2xl sm:text-3xl md:text-5xl font-black rounded-2xl sm:rounded-3xl transition-all border-4 shadow-lg",
+                                gameState === 'answered' && opt === problem.answer && "bg-green-500 text-white border-green-400 scale-[1.02]",
+                                isFullscreen && "h-20 sm:h-28 md:h-36 text-3xl sm:text-5xl md:text-6xl"
                             )}
                             disabled={gameState === 'answered'}
                         >

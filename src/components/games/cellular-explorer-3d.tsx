@@ -399,7 +399,7 @@ export function CellularExplorer3D({ slug, onToggleFullscreen }: { slug: string;
         </CardHeader>
 
         <CardContent className={cn(
-          "flex-1 flex flex-col items-stretch justify-start relative p-3 sm:p-6 overflow-y-auto select-none w-full max-w-6xl mx-auto space-y-6 pb-16",
+          "flex-1 flex flex-col items-center justify-center relative p-3 sm:p-6 overflow-y-auto select-none w-full max-w-7xl mx-auto space-y-6 pb-16",
           isFullscreen ? "min-h-[calc(100vh-140px)]" : "min-h-[calc(100dvh-16rem)]"
         )}>
           <AnimatePresence>
@@ -492,7 +492,7 @@ export function CellularExplorer3D({ slug, onToggleFullscreen }: { slug: string;
           )}
 
           {gameState === 'instructions' && (
-            <div className="max-w-md space-y-6 text-center px-6">
+            <div className="max-w-xl w-full mx-auto space-y-6 text-center px-4 sm:px-6">
               <div className="bg-black/40 backdrop-blur-md p-6 rounded-2xl border-2 border-emerald-500/30">
                 <h3 className="text-xl font-bold mb-4 uppercase text-emerald-400">HOW TO PLAY (LAB PROTOCOL)</h3>
                 <ul className="text-left space-y-3 text-sm text-emerald-50/90">
@@ -506,12 +506,12 @@ export function CellularExplorer3D({ slug, onToggleFullscreen }: { slug: string;
           )}
 
           {gameState === 'selecting_difficulty' && (
-            <div className="max-w-md w-full space-y-6 text-center px-6">
-              <h3 className="text-2xl font-black uppercase text-emerald-400">SELECT RESEARCH LEVEL</h3>
+            <div className="max-w-xl w-full mx-auto space-y-6 text-center px-4 sm:px-6">
+              <h3 className="text-2xl sm:text-3xl font-black uppercase text-emerald-400">SELECT RESEARCH LEVEL</h3>
               <div className="grid gap-4">
-                <Button onClick={() => startNewGame('beginner')} variant="outline" className="h-16 text-xl font-bold border-emerald-500/50 hover:bg-emerald-500/20">BEGINNER (Core Components)</Button>
-                <Button onClick={() => startNewGame('intermediate')} variant="outline" className="h-16 text-xl font-bold border-emerald-500/50 hover:bg-emerald-500/20">INTERMEDIATE (Standard Cell)</Button>
-                <Button onClick={() => startNewGame('advanced')} variant="outline" className="h-16 text-xl font-bold border-emerald-500/50 hover:bg-emerald-500/20">ADVANCED (Specialized Organelles)</Button>
+                <Button onClick={() => startNewGame('beginner')} variant="outline" className="h-16 sm:h-20 text-lg sm:text-xl font-bold border-emerald-500/50 hover:bg-emerald-500/20">BEGINNER (Core Components)</Button>
+                <Button onClick={() => startNewGame('intermediate')} variant="outline" className="h-16 sm:h-20 text-lg sm:text-xl font-bold border-emerald-500/50 hover:bg-emerald-500/20">INTERMEDIATE (Standard Cell)</Button>
+                <Button onClick={() => startNewGame('advanced')} variant="outline" className="h-16 sm:h-20 text-lg sm:text-xl font-bold border-emerald-500/50 hover:bg-emerald-500/20">ADVANCED (Specialized Organelles)</Button>
               </div>
             </div>
           )}
