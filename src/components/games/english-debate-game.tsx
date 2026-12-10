@@ -74,7 +74,50 @@ function formatClock(totalSeconds: number): string {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
+class DebateErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="w-full min-h-[60vh] flex flex-col items-center justify-center gap-4 p-6 text-center bg-card border border-border/30">
+          <h2 className="text-xl font-black uppercase text-rose-400">Debate Stage Reset</h2>
+          <p className="text-sm text-muted-foreground max-w-md">
+            Something interrupted the debate display. Click below to reload the stage cleanly.
+          </p>
+          <Button onClick={() => this.setState({ hasError: false })} className="rounded-none font-bold uppercase">
+            Reload Debate Game
+          </Button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export function EnglishDebateGame({
+  slug,
+  onToggleFullscreen,
+}: {
+  slug: string;
+  onToggleFullscreen?: () => void;
+}) {
+  return (
+    <DebateErrorBoundary>
+      <EnglishDebateGameInner slug={slug} onToggleFullscreen={onToggleFullscreen} />
+    </DebateErrorBoundary>
+  );
+}
+
+function EnglishDebateGameInner({
   slug,
   onToggleFullscreen,
 }: {
@@ -120,7 +163,7 @@ export function EnglishDebateGame({
 
     const fsContainer = rootRef.current?.closest("[data-fullscreen-container]");
     let observer: MutationObserver | null = null;
-    if (fsContainer) {
+    if (fsContainer && typeof MutationObserver !== "undefined") {
       observer = new MutationObserver(syncFullscreen);
       observer.observe(fsContainer, {
         attributes: true,
@@ -163,14 +206,23 @@ export function EnglishDebateGame({
   const Icon = game.icon;
 
   const speakText = (text: string) => {
-    if (!ttsEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) {
+    if (
+      !ttsEnabled ||
+      typeof window === "undefined" ||
+      !("speechSynthesis" in window) ||
+      typeof SpeechSynthesisUtterance === "undefined"
+    ) {
       return;
     }
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = "en-US";
-    utter.rate = 0.98;
-    window.speechSynthesis.speak(utter);
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "en-US";
+      utter.rate = 0.98;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // Ignore browser speech synthesis restrictions
+    }
   };
 
   const startCalibration = async (
@@ -201,14 +253,24 @@ export function EnglishDebateGame({
         usedTopics: topicsToAvoid,
       });
 
-      setSetupData(result);
+      const safeResult: DebateSetupOutput = {
+        mappedLevel: result?.mappedLevel || "CEFR B1 · Intermediate",
+        cefrCode: result?.cefrCode || "B1",
+        topic: result?.topic || `Students in ${cleanCountry} should have more project-based learning.`,
+        userSide: result?.userSide === "CON" ? "CON" : "PRO",
+        aiSide: result?.userSide === "CON" ? "PRO" : "CON",
+        vocabulary: Array.isArray(result?.vocabulary) ? result.vocabulary : [],
+        openingPrompt: result?.openingPrompt || "Present your opening argument.",
+      };
+
+      setSetupData(safeResult);
       setUsedTopics((prev) =>
-        prev.includes(result.topic) ? prev : [...prev, result.topic]
+        prev.includes(safeResult.topic) ? prev : [...prev, safeResult.topic]
       );
       setSecondsLeft(selectedMinutes * 60);
       setPhase("stage");
       speakText(
-        `Debate topic: ${result.topic}. Student side: ${result.userSide}.`
+        `Debate topic: ${safeResult.topic}. Student side: ${safeResult.userSide}.`
       );
     } catch (err) {
       console.error("Failed to calibrate debate:", err);

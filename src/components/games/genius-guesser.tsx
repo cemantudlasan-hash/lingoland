@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import {
   Play, RotateCcw, Check, Eye, EyeOff, Maximize, Minimize, ArrowLeft, XOctagon,
   Shuffle, Trophy, Minus, Plus, Lightbulb, SkipForward, Square,
-  Crown, Medal, Sparkles, Volume2, VolumeX, ArrowRight, Flame
+  Crown, Medal, Sparkles, Volume2, VolumeX, ArrowRight, Flame, Image as ImageIcon, Loader2
 } from "lucide-react";
 import Link from "next/link";
 
@@ -361,6 +361,13 @@ export function GeniusGuesser({ slug, onToggleFullscreen }: { slug: string; onTo
   const [lastGuessedWord, setLastGuessedWord] = React.useState<string | null>(null);
   const [wordFlash, setWordFlash] = React.useState<"correct" | "skip" | null>(null);
 
+  // Word Visual Aid State (Google -> Pinterest visual search)
+  const [wordImageCandidates, setWordImageCandidates] = React.useState<string[]>([]);
+  const [wordImageIndex, setWordImageIndex] = React.useState(0);
+  const [wordImageProxied, setWordImageProxied] = React.useState(false);
+  const [isLoadingWordImage, setIsLoadingWordImage] = React.useState(false);
+  const [wordImageFailed, setWordImageFailed] = React.useState(false);
+
   // Fullscreen Detection
   const [isFullscreen, setIsFullscreen] = React.useState(false);
   const timerRef = React.useRef<NodeJS.Timeout | null>(null);
@@ -370,6 +377,85 @@ export function GeniusGuesser({ slug, onToggleFullscreen }: { slug: string; onTo
     document.addEventListener("fullscreenchange", handler);
     return () => document.removeEventListener("fullscreenchange", handler);
   }, []);
+
+  // Fetch portrait visual aid for the active secret word (Google first, Pinterest fallback)
+  React.useEffect(() => {
+    if (phase !== "playing" || !secretWord) {
+      setWordImageCandidates([]);
+      setWordImageIndex(0);
+      setWordImageProxied(false);
+      setIsLoadingWordImage(false);
+      setWordImageFailed(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    let cancelled = false;
+
+    const loadWordImage = async () => {
+      setIsLoadingWordImage(true);
+      setWordImageFailed(false);
+      setWordImageCandidates([]);
+      setWordImageIndex(0);
+      setWordImageProxied(false);
+
+      const fetchSource = async (source: "google" | "pinterest"): Promise<string[]> => {
+        try {
+          const url = `/api/image-picker?query=${encodeURIComponent(secretWord)}&topic=${encodeURIComponent(selectedCategory)}&source=${source}&count=4`;
+          const res = await fetch(url, { signal: controller.signal });
+          if (!res.ok) return [];
+          const data = await res.json();
+          const list = Array.isArray(data?.images) ? data.images : [];
+          return list
+            .map((item: { url?: string; thumb?: string }) => item?.url || item?.thumb || "")
+            .filter((u: string): u is string => Boolean(u));
+        } catch {
+          return [];
+        }
+      };
+
+      let urls = await fetchSource("google");
+      if (!cancelled && urls.length === 0) {
+        urls = await fetchSource("pinterest");
+      }
+
+      if (cancelled) return;
+
+      const uniqueUrls = Array.from(new Set<string>(urls));
+      setWordImageCandidates(uniqueUrls);
+      setWordImageIndex(0);
+      setWordImageProxied(false);
+      setIsLoadingWordImage(false);
+      setWordImageFailed(uniqueUrls.length === 0);
+    };
+
+    loadWordImage();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [phase, secretWord, selectedCategory]);
+
+  const rawWordImageUrl = wordImageCandidates[wordImageIndex] || null;
+  const activeWordImageSrc = rawWordImageUrl
+    ? wordImageProxied
+      ? `/api/image-proxy?url=${encodeURIComponent(rawWordImageUrl)}`
+      : rawWordImageUrl
+    : null;
+
+  const handleWordImageError = React.useCallback(() => {
+    if (!wordImageProxied && rawWordImageUrl) {
+      setWordImageProxied(true);
+      return;
+    }
+    if (wordImageIndex + 1 < wordImageCandidates.length) {
+      setWordImageIndex((prev) => prev + 1);
+      setWordImageProxied(false);
+    } else {
+      setWordImageFailed(true);
+    }
+  }, [wordImageProxied, rawWordImageUrl, wordImageIndex, wordImageCandidates.length]);
 
   // Dedicated timer interval during playing phase
   React.useEffect(() => {
@@ -702,9 +788,38 @@ export function GeniusGuesser({ slug, onToggleFullscreen }: { slug: string; onTo
 
               {/* SECRET WORD CARD */}
               <div className="text-center px-4">
-                <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-1">
+                <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2">
                   {selectedCategory}
                 </p>
+                {/* PORTRAIT PICTURE OF THE GIVEN WORD */}
+                <div
+                  className={cn(
+                    "mx-auto mb-3 rounded-xl overflow-hidden border border-white/15 bg-slate-900/70 flex items-center justify-center shadow-md transition-all",
+                    isFullscreen ? "w-28 h-36 sm:w-36 sm:h-48" : "w-24 h-32 sm:w-32 sm:h-40"
+                  )}
+                >
+                  {!showWord ? (
+                    <div className="flex flex-col items-center justify-center gap-1 text-muted-foreground/60 px-2">
+                      <EyeOff className="h-5 w-5" />
+                      <span className="text-[10px] font-bold uppercase tracking-wider">Hidden</span>
+                    </div>
+                  ) : isLoadingWordImage ? (
+                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                  ) : activeWordImageSrc && !wordImageFailed ? (
+                    <img
+                      src={activeWordImageSrc}
+                      alt={secretWord}
+                      onError={handleWordImageError}
+                      className="w-full h-full object-cover"
+                      loading="eager"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center gap-1 text-muted-foreground/50 px-2">
+                      <ImageIcon className="h-5 w-5" />
+                      <span className="text-[10px] font-medium">No preview</span>
+                    </div>
+                  )}
+                </div>
                 <div
                   className={cn(
                     "rounded-2xl px-8 py-5 text-center font-black tracking-widest uppercase border transition-all duration-200",

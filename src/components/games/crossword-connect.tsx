@@ -43,10 +43,26 @@ export function CrosswordConnect({ slug, onToggleFullscreen }: { slug: string; o
   const game = getGameBySlug(slug);
   const inputRefs = React.useRef<(HTMLInputElement | null)[][]>([]);
 
+  const cardRef = React.useRef<HTMLDivElement | null>(null);
+
   React.useEffect(() => {
-    const handler = () => setIsFullscreen(!!document.fullscreenElement);
-    document.addEventListener('fullscreenchange', handler);
-    return () => document.removeEventListener('fullscreenchange', handler);
+    const syncFs = () => {
+      const fsContainer = cardRef.current?.closest('[data-fullscreen-container]');
+      const cssFs = fsContainer?.getAttribute('data-fullscreen-container') === 'true';
+      setIsFullscreen(!!document.fullscreenElement || cssFs);
+    };
+    syncFs();
+    document.addEventListener('fullscreenchange', syncFs);
+    const fsContainer = cardRef.current?.closest('[data-fullscreen-container]');
+    let observer: MutationObserver | null = null;
+    if (fsContainer) {
+      observer = new MutationObserver(syncFs);
+      observer.observe(fsContainer, { attributes: true, attributeFilter: ['data-fullscreen-container'] });
+    }
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFs);
+      observer?.disconnect();
+    };
   }, []);
 
   if (!game) return <div>Game not found</div>;
@@ -124,6 +140,7 @@ export function CrosswordConnect({ slug, onToggleFullscreen }: { slug: string; o
     if (newGrid[row]?.[col]) {
       const char = value.slice(-1).toUpperCase();
       newGrid[row]![col]!.input = char;
+      newGrid[row]![col]!.isCorrect = null;
       setGrid(newGrid);
 
       if (char && col + 1 < grid[0]!.length && grid[row]?.[col + 1]) {
@@ -182,10 +199,12 @@ export function CrosswordConnect({ slug, onToggleFullscreen }: { slug: string; o
   const Icon = game.icon;
 
   return (
-    <Card className={cn(
+    <Card
+      ref={cardRef}
+      className={cn(
         "w-full transition-all duration-500 flex flex-col justify-between overflow-y-auto overflow-x-hidden max-w-full",
         isFullscreen 
-            ? "min-h-screen rounded-none border-none max-w-none bg-background justify-between p-3 sm:p-6" 
+            ? "h-[100dvh] min-h-[100dvh] rounded-none border-none max-w-none bg-background justify-between p-3 sm:p-6" 
             : "w-full flex-1 min-h-[calc(100dvh-4.5rem)] rounded-2xl md:rounded-3xl bg-card/80 backdrop-blur-sm border-border/20 shadow-lg"
       )}>
       {/* Universal Game Nav Header */}
@@ -229,8 +248,8 @@ export function CrosswordConnect({ slug, onToggleFullscreen }: { slug: string; o
         )}
       </CardHeader>
       <CardContent className={cn(
-          "space-y-6 text-center flex flex-col items-stretch justify-start p-3 sm:p-6 lg:p-8 w-full max-w-full overflow-y-auto overflow-x-hidden pb-16",
-          isFullscreen ? "min-h-0 flex-1 max-w-7xl mx-auto w-full px-4 sm:px-12" : "w-full flex-1 min-h-[calc(100dvh-16rem)]"
+          "space-y-4 sm:space-y-6 text-center flex flex-col items-stretch justify-center p-3 sm:p-5 lg:p-6 w-full max-w-full overflow-y-auto overflow-x-hidden pb-6",
+          isFullscreen ? "min-h-0 flex-1 w-full px-3 sm:px-8" : "w-full flex-1 min-h-[calc(100dvh-16rem)]"
       )}>
         {gameState === 'idle' && (
           <div className="flex flex-col items-center gap-6 w-full max-w-4xl mx-auto py-2">
@@ -394,10 +413,10 @@ export function CrosswordConnect({ slug, onToggleFullscreen }: { slug: string; o
         )}
         
         {(gameState === 'playing' || gameState === 'finished') && (
-          <div className={cn("flex w-full max-w-full flex-col items-center gap-6 sm:gap-8 lg:flex-row lg:items-start lg:justify-center overflow-x-hidden", isFullscreen && "max-w-7xl")}>
-            <div className="w-full max-w-full overflow-x-auto flex justify-center py-2">
+          <div className="flex w-full flex-1 min-h-0 max-w-full flex-col items-center gap-4 sm:gap-6 lg:flex-row lg:items-stretch lg:justify-between overflow-x-hidden">
+            <div className="w-full lg:flex-1 max-w-full overflow-x-auto flex items-center justify-center py-2">
               <div
-                className={cn("grid gap-1 rounded-2xl sm:rounded-3xl border-2 sm:border-4 bg-background p-2 sm:p-4 shadow-2xl", isFullscreen && "gap-1 sm:gap-2 p-2 sm:p-6")}
+                className={cn("grid gap-1 rounded-2xl sm:rounded-3xl border-2 sm:border-4 bg-background p-2 sm:p-4 shadow-2xl", isFullscreen && "gap-1.5 sm:gap-2 p-3 sm:p-6")}
                 style={{
                   gridTemplateColumns: `repeat(${grid[0]?.length || 10}, 1fr)`,
                 }}
@@ -408,7 +427,7 @@ export function CrosswordConnect({ slug, onToggleFullscreen }: { slug: string; o
                       return (
                         <div
                           key={`${rowIndex}-${colIndex}`}
-                          className={cn("bg-transparent", isFullscreen ? "h-8 w-8 sm:h-11 sm:w-11 md:h-14 md:w-14" : "h-7 w-7 sm:h-8 sm:w-8 md:h-10 md:w-10")}
+                          className={cn("bg-transparent", isFullscreen ? "h-8 w-8 sm:h-11 sm:w-11 md:h-14 md:w-14" : "h-7 w-7 sm:h-9 sm:w-9 md:h-11 md:w-11")}
                         />
                       );
                     }
@@ -419,14 +438,16 @@ export function CrosswordConnect({ slug, onToggleFullscreen }: { slug: string; o
                       clues.down.find(
                         (c) => c.row === rowIndex && c.col === colIndex
                       )?.number;
+                    const isActive = activeCell?.row === rowIndex && activeCell?.col === colIndex;
                     return (
                       <div
                         key={`${rowIndex}-${colIndex}`}
-                        className={cn("relative", isFullscreen ? "h-8 w-8 sm:h-11 sm:w-11 md:h-14 md:w-14" : "h-7 w-7 sm:h-8 sm:w-8 md:h-10 md:w-10")}
+                        className={cn("relative", isFullscreen ? "h-8 w-8 sm:h-11 sm:w-11 md:h-14 md:w-14" : "h-7 w-7 sm:h-9 sm:w-9 md:h-11 md:w-11")}
                       >
                         {clueNumber && (
                           <span className={cn(
-                            "absolute top-0.5 left-0.5 pointer-events-none select-none z-10 font-black leading-none text-slate-500",
+                            "absolute top-0.5 left-0.5 pointer-events-none select-none z-10 font-black leading-none",
+                            cell.isCorrect === true || cell.isCorrect === false ? "text-white/90" : "text-slate-500",
                             isFullscreen ? "text-[8px] sm:text-xs" : "text-[7px] sm:text-[9px] md:text-xs"
                           )}>
                             {clueNumber}
@@ -458,10 +479,11 @@ export function CrosswordConnect({ slug, onToggleFullscreen }: { slug: string; o
                           className={cn(
                             'h-full w-full !p-0 !m-0 text-center font-black uppercase leading-none rounded transition-all',
                             'bg-white text-slate-950 border border-slate-300 dark:border-slate-400 shadow-sm',
-                            isFullscreen ? "text-base sm:text-2xl md:text-3xl" : "text-sm sm:text-base md:text-lg",
+                            isFullscreen ? "text-base sm:text-2xl md:text-3xl" : "text-sm sm:text-lg md:text-xl",
                             cell.isCorrect === true && '!bg-emerald-500 !text-white !border-emerald-600',
                             cell.isCorrect === false && '!bg-rose-500 !text-white !border-rose-600',
-                            activeCell?.row === rowIndex && activeCell?.col === colIndex && 'ring-2 sm:ring-4 ring-primary border-primary !bg-purple-50'
+                            isActive && cell.isCorrect === null && 'ring-2 sm:ring-4 ring-primary border-primary !bg-purple-100 !text-slate-950',
+                            isActive && cell.isCorrect !== null && 'ring-2 sm:ring-4 ring-amber-300'
                           )}
                         />
                       </div>
@@ -470,7 +492,7 @@ export function CrosswordConnect({ slug, onToggleFullscreen }: { slug: string; o
                 )}
               </div>
             </div>
-            <div className={cn("w-full flex-1 rounded-2xl sm:rounded-3xl bg-muted/20 border-2 sm:border-4 p-3 sm:p-6 shadow-inner", isFullscreen ? "h-56 sm:h-[60vh] max-w-xl" : "lg:max-w-md h-64 sm:h-80 md:h-96")}>
+            <div className={cn("w-full lg:w-[42%] lg:max-w-2xl rounded-2xl sm:rounded-3xl bg-muted/20 border-2 sm:border-4 p-3 sm:p-6 shadow-inner flex flex-col min-h-0", isFullscreen ? "h-56 sm:h-[62vh]" : "h-64 sm:h-80 lg:h-[58vh]")}>
                 <ScrollArea className="h-full pr-2 sm:pr-4">
                     <div className={cn("flex flex-col gap-4 sm:gap-8", isFullscreen && "gap-6 sm:gap-12")}>
                         <div className="text-left">

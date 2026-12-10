@@ -935,7 +935,10 @@ export function DrawTheWord({ slug, onToggleFullscreen }: { slug: string; onTogg
       <div className="w-full flex-1 flex flex-col min-h-0 gap-2 sm:gap-3 p-2 sm:p-4 overflow-hidden">
         {/* Header */}
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
+            <Button variant="ghost" asChild className="bg-slate-900 border border-slate-800 h-8 px-2.5 text-slate-300 hover:text-white text-[10px] font-black uppercase rounded-lg">
+              <Link href="/games">Back to Games</Link>
+            </Button>
             <Badge className="bg-indigo-600/20 text-indigo-300 border-indigo-500/30 font-black text-xs px-2.5 sm:px-3">
               Round {currentRound}/{roundsConfig}
             </Badge>
@@ -1495,7 +1498,10 @@ export function DrawTheWord({ slug, onToggleFullscreen }: { slug: string; onTogg
       <div className="w-full flex-1 flex flex-col min-h-0 gap-2 sm:gap-3 p-2 sm:p-4 overflow-hidden">
         {/* Header */}
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="ghost" asChild className="bg-slate-900 border border-slate-800 h-8 px-2.5 text-slate-300 hover:text-white text-[10px] font-black uppercase rounded-lg">
+              <Link href="/games">Back to Games</Link>
+            </Button>
             <Badge className="bg-indigo-600/20 text-indigo-300 border-indigo-500/30 font-black text-xs w-fit">
               Round {room.currentRound}/{room.config.rounds}
             </Badge>

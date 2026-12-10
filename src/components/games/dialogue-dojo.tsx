@@ -288,7 +288,7 @@ export function DialogueDojo({ slug, onToggleFullscreen }: { slug: string; onTog
       )}>
       {/* Top Header: Compact HUD in fullscreen or during active gameplay; Standard banner on idle/instructions */}
       {isFullscreen || isPlaying ? (
-        <div className="w-full max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2.5 p-3 sm:p-4 pb-3 mb-2 border-b border-border/40 shrink-0">
+        <div className="w-full flex flex-wrap items-center justify-between gap-2.5 p-3 sm:p-4 pb-3 mb-2 border-b border-border/40 shrink-0">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <div className="p-1.5 sm:p-2 rounded-xl bg-primary/10 border border-primary/20 text-primary shrink-0">
               <Icon className="w-4 h-4 sm:w-6 sm:h-6" />
@@ -366,8 +366,8 @@ export function DialogueDojo({ slug, onToggleFullscreen }: { slug: string; onTog
       )}
 
       <CardContent className={cn(
-          "w-full flex-1 flex flex-col items-center justify-start gap-4 sm:gap-5 overflow-y-auto overflow-x-hidden max-w-full",
-          isFullscreen ? "p-0 pt-2" : "w-full flex-1 min-h-[calc(100dvh-16rem)] p-3 sm:p-6 lg:p-8 pt-0"
+          "w-full flex-1 flex flex-col items-center justify-center gap-4 sm:gap-5 overflow-y-auto overflow-x-hidden max-w-full",
+          isFullscreen ? "p-2 sm:p-4" : "w-full flex-1 min-h-[calc(100dvh-16rem)] p-3 sm:p-6 lg:p-8 pt-2"
       )}>
         {gameState === "idle" && (
           <div className="flex flex-col items-center gap-4 py-8">
@@ -441,7 +441,7 @@ export function DialogueDojo({ slug, onToggleFullscreen }: { slug: string; onTog
         )}
 
         {(gameState === "playing" || gameState === "answered") && challenge && (
-          <div className="space-y-5 w-full max-w-4xl animate-in fade-in duration-300">
+          <div className="w-full max-w-6xl mx-auto flex-1 flex flex-col justify-between gap-4 sm:gap-6 animate-in fade-in duration-300 py-2">
             {/* Scenario Card */}
             <div className="p-4 sm:p-6 rounded-2xl bg-primary/5 border-2 border-primary/20 text-left italic font-medium w-full text-sm sm:text-base md:text-lg shadow-sm">
                 <Badge className="mb-2 uppercase text-[10px] sm:text-xs">Scenario</Badge>
@@ -450,7 +450,7 @@ export function DialogueDojo({ slug, onToggleFullscreen }: { slug: string; onTog
 
             {/* Character Speech Bubble */}
             <div className="flex flex-col gap-4 items-start w-full">
-                <div className="flex items-start sm:items-end gap-3 sm:gap-4 w-full max-w-3xl">
+                <div className="flex items-start sm:items-end gap-3 sm:gap-4 w-full max-w-5xl">
                     <div className="flex-shrink-0 bg-primary/20 rounded-full flex items-center justify-center border-2 border-primary w-10 h-10 sm:w-12 sm:h-12 mt-1 sm:mt-0">
                         <User className="w-5 h-5 sm:w-6 sm:h-6 text-primary" />
                     </div>
@@ -462,7 +462,7 @@ export function DialogueDojo({ slug, onToggleFullscreen }: { slug: string; onTog
             </div>
 
             {/* Response Options */}
-            <div className="grid grid-cols-1 gap-3 sm:gap-4 w-full mt-2">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 w-full mt-2">
               {challenge.options.map((option, index) => (
                 <Button
                   key={index}
@@ -533,8 +533,8 @@ export function DialogueDojo({ slug, onToggleFullscreen }: { slug: string; onTog
       </CardContent>
 
       <CardFooter className={cn(
-        "flex flex-col sm:flex-row justify-between items-center gap-2.5 sm:gap-3 w-full max-w-4xl mx-auto shrink-0",
-        isFullscreen ? "p-3 sm:p-0 pt-4 sm:pt-6 pb-4 sm:pb-6" : "p-4 sm:p-6 pt-4"
+        "flex flex-col sm:flex-row justify-between items-center gap-2.5 sm:gap-3 w-full shrink-0",
+        isFullscreen ? "p-3 sm:p-4 pt-3 pb-4" : "p-4 sm:p-6 pt-4"
       )}>
         <Button variant="outline" asChild size="default" className="w-full sm:w-auto rounded-xl font-bold text-xs sm:text-sm h-9 sm:h-10">
           <Link href="/games">Back to Library</Link>

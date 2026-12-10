@@ -207,6 +207,7 @@ export function ArenaShowdown({ slug, onToggleFullscreen }: { slug: string; onTo
   const [difficulty, setDifficulty] = React.useState<SkillLevel>("beginner");
   const [isFullscreen, setIsFullscreen] = React.useState(false);
   const [roundsCount, setRoundsCount] = React.useState<number>(5);
+  const [currentRound, setCurrentRound] = React.useState<number>(1);
 
   // Gameplay variables
   const [questions, setQuestions] = React.useState<Question[]>([]);
@@ -265,8 +266,8 @@ export function ArenaShowdown({ slug, onToggleFullscreen }: { slug: string; onTo
     // Filter pool for unseen questions
     let available = pool.map((q, idx) => ({ q, idx })).filter(item => !seenIndices.includes(item.idx));
 
-    // If we have fewer than the requested rounds count of unseen questions left, reset history
-    const roundsToLoad = mode === "multiplayer" ? roundsCount : 5;
+    // In multiplayer, load 2x questions so if Player 1 misses, Player 2 gets a fresh question
+    const roundsToLoad = mode === "multiplayer" ? roundsCount * 2 : 5;
     if (available.length < roundsToLoad) {
       seenIndices = [];
       available = pool.map((q, idx) => ({ q, idx }));
@@ -297,6 +298,7 @@ export function ArenaShowdown({ slug, onToggleFullscreen }: { slug: string; onTo
 
     setQuestions(selected.map(item => item.q));
     setQuestionIndex(0);
+    setCurrentRound(1);
     setP1Score(0);
     setP2Score(0);
     setActivePlayer(1);
@@ -329,7 +331,7 @@ export function ArenaShowdown({ slug, onToggleFullscreen }: { slug: string; onTo
       title: "Time's Up!",
       description: mode === "single" ? "You ran out of time!" : `Player ${activePlayer} ran out of time!`,
     });
-    proceedToNextTurn();
+    proceedToNextTurn(false);
   };
 
   // Check Answer
@@ -360,10 +362,10 @@ export function ArenaShowdown({ slug, onToggleFullscreen }: { slug: string; onTo
       });
     }
 
-    proceedToNextTurn();
+    proceedToNextTurn(isCorrect);
   };
 
-  const proceedToNextTurn = () => {
+  const proceedToNextTurn = (wasCorrect: boolean) => {
     setTimeout(() => {
       if (mode === "single") {
         // AI's turn next
@@ -372,13 +374,17 @@ export function ArenaShowdown({ slug, onToggleFullscreen }: { slug: string; onTo
       } else {
         // Switch player turn or end round
         if (activePlayer === 1) {
+          // If Player 1 did not answer correctly, change to a new question for Player 2
+          if (!wasCorrect) {
+            setQuestionIndex((prev) => (prev + 1 < questions.length ? prev + 1 : 0));
+          }
           setActivePlayer(2);
           setSelectedAnswer(null);
           setHasAnswered(false);
           setTimer(15);
         } else {
           // Both players have completed the round
-          if (questionIndex < questions.length - 1) {
+          if (currentRound < roundsCount) {
             setGameState("round_break");
           } else {
             endGame();
@@ -438,7 +444,8 @@ export function ArenaShowdown({ slug, onToggleFullscreen }: { slug: string; onTo
   };
 
   const handleNextRoundButton = () => {
-    setQuestionIndex((prev) => prev + 1);
+    setQuestionIndex((prev) => (prev + 1 < questions.length ? prev + 1 : 0));
+    setCurrentRound((prev) => prev + 1);
     setActivePlayer(1);
     setSelectedAnswer(null);
     setHasAnswered(false);
@@ -650,7 +657,7 @@ export function ArenaShowdown({ slug, onToggleFullscreen }: { slug: string; onTo
                 {/* Turn Header */}
                 <div className="text-center space-y-1">
                   <Badge variant="outline" className="bg-indigo-500/10 border-indigo-500/20 text-indigo-300 font-extrabold uppercase text-[9px] tracking-widest">
-                    Round {questionIndex + 1} of {questions.length}
+                    Round {mode === "multiplayer" ? currentRound : questionIndex + 1} of {mode === "multiplayer" ? roundsCount : questions.length}
                   </Badge>
                   <h3 className="text-xl font-black uppercase text-white tracking-tight flex items-center justify-center gap-2">
                     {mode === "single" ? (
@@ -745,16 +752,16 @@ export function ArenaShowdown({ slug, onToggleFullscreen }: { slug: string; onTo
                 <div className="space-y-2">
                   <h3 className="text-2xl font-black uppercase text-white tracking-tight">Round Completed</h3>
                   <p className="text-slate-400 text-xs">
-                    Pass the device to Player 1 for Round {questionIndex + 2}!
+                    Pass the device to Player 1 for Round {currentRound + 1}!
                   </p>
                 </div>
 
-                <div className="bg-slate-950/40 border border-slate-850 rounded-2xl p-4 grid grid-cols-2 gap-4">
+                <div className="bg-slate-950/40 border border-slate-800 rounded-2xl p-4 grid grid-cols-2 gap-4">
                   <div>
                     <p className="text-[10px] font-black text-slate-500 uppercase">Player 1</p>
                     <p className="text-lg font-black text-white">{p1Score} pts</p>
                   </div>
-                  <div className="border-l border-slate-850">
+                  <div className="border-l border-slate-800">
                     <p className="text-[10px] font-black text-slate-500 uppercase">Player 2</p>
                     <p className="text-lg font-black text-white">{p2Score} pts</p>
                   </div>
@@ -762,9 +769,9 @@ export function ArenaShowdown({ slug, onToggleFullscreen }: { slug: string; onTo
 
                 <Button
                   onClick={handleNextRoundButton}
-                  className="w-full h-12 bg-indigo-650 hover:bg-indigo-600 text-white font-black uppercase tracking-wide text-xs rounded-xl"
+                  className="w-full h-12 bg-indigo-600 hover:bg-indigo-500 text-white font-black uppercase tracking-wide text-xs rounded-xl"
                 >
-                  Start Round {questionIndex + 2} <ArrowRight className="ml-2 h-4 w-4" />
+                  Start Round {currentRound + 1} <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
               </motion.div>
             )}
