@@ -89,54 +89,7 @@ export interface PeerReview {
   status: 'pending' | 'approved' | 'rejected';
 }
 
-const presetPeerListings: PeerListing[] = [
-  {
-    id: 'peer-1',
-    type: 'teacher',
-    name: 'Anya Ivanova',
-    nationality: 'Ukraine 🇺🇦',
-    avatarEmoji: '👩‍🏫',
-    description: 'Experienced ESL instructor focusing on conversational fluency and business English.',
-    info: 'I have 5+ years of classroom teaching experience. I focus on making learning active, engaging, and enjoyable. Available for 1-on-1 tutoring sessions.',
-    availableTime: 'Weekday Evenings (6:00 PM - 10:00 PM ICT)',
-    hourlyPay: '$18 / hour',
-    contactNumber: '+66 81 234 5678',
-    email: 'anya.esl@example.com',
-    whatsapp: '+66812345678',
-    socialMedia: '@anya_teach_english',
-    createdAt: '2026-05-31'
-  },
-  {
-    id: 'peer-2',
-    type: 'student',
-    name: 'Somchai Jaidee',
-    nationality: 'Thailand 🇹🇭',
-    avatarEmoji: '🙋‍♂️',
-    description: 'Looking for a native speaker to practice daily conversational speaking and prepare for IELTS interview.',
-    info: 'Pre-intermediate level. Need help particularly with pronunciation, expanding vocabulary, and natural idioms. Happy to pay or do language exchange!',
-    contactNumber: '+66 89 765 4321',
-    email: 'somchai.j@example.com',
-    whatsapp: '+66897654321',
-    socialMedia: 'line: somchai_jd',
-    createdAt: '2026-05-31'
-  },
-  {
-    id: 'peer-3',
-    type: 'teacher',
-    name: 'Jonathan Miller',
-    nationality: 'United Kingdom 🇬🇧',
-    avatarEmoji: '👨‍🏫',
-    description: 'Native English tutor specializing in IELTS/TOEFL exam prep, academic writing, and essay styling.',
-    info: 'I hold a CELTA qualification and have helped over 100 students score 7.5+ on their IELTS writing and speaking components. Custom curricula provided!',
-    availableTime: 'Saturdays and Sundays (9:00 AM - 5:00 PM GMT+7)',
-    hourlyPay: '$25 / hour',
-    contactNumber: '+44 7911 123456',
-    email: 'jonathan.prep@example.com',
-    whatsapp: '+447911123456',
-    socialMedia: 'linkedin.com/in/jonathan-miller-esl',
-    createdAt: '2026-05-31'
-  }
-];
+const presetPeerListings: PeerListing[] = [];
 
 const presetTutors: Tutor[] = [
   {
@@ -393,6 +346,40 @@ export default function MarketplacePage() {
     return () => unsubscribe();
   }, [firestore]);
 
+  // Sync Peer Listings to Firestore
+  const syncPeerListingsToFirestore = async (list: PeerListing[]) => {
+    if (!firestore) return;
+    try {
+      const cleaned = list.filter(p => p.id !== 'peer-1' && p.id !== 'peer-2' && p.id !== 'peer-3');
+      const docRef = doc(firestore, "stats", "shared_peer_listings_catalog");
+      await setDoc(docRef, {
+        listings: cleaned,
+        updatedAt: Date.now()
+      });
+    } catch (e) {
+      console.error("Failed to sync peer listings to Firestore:", e);
+    }
+  };
+
+  // Listen to Firestore for shared Peer Listings (creations, approvals, edits, deletions)
+  useEffect(() => {
+    if (!firestore) return;
+
+    const docRef = doc(firestore, "stats", "shared_peer_listings_catalog");
+    const unsubscribe = onSnapshot(docRef, (snapshot) => {
+      if (snapshot.exists()) {
+        const data = snapshot.data();
+        const remoteList = ((data.listings || []) as PeerListing[]).filter(
+          p => p.id !== 'peer-1' && p.id !== 'peer-2' && p.id !== 'peer-3'
+        );
+        localStorage.setItem('lingoland_peer_listings', JSON.stringify(remoteList));
+        setPeerListings(remoteList);
+      }
+    });
+
+    return () => unsubscribe();
+  }, [firestore]);
+
   // Sync custom tutors, overrides, deletions, and peer listings from localStorage on load
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -417,25 +404,21 @@ export default function MarketplacePage() {
         setTutors(initialTutors);
       }
 
-      // Sync Peer Listings
+      // Sync Peer Listings (strip any legacy example presets permanently)
       const storedPeer = localStorage.getItem('lingoland_peer_listings');
-      const deletedPeerPresets = JSON.parse(localStorage.getItem('lingoland_deleted_peer_presets') || '[]');
-      const activePresets = presetPeerListings.filter(p => !deletedPeerPresets.includes(p.id));
-      
       if (storedPeer) {
         try {
           const parsed = JSON.parse(storedPeer) as PeerListing[];
-          // Clean out preset listings immediately
           const cleaned = parsed.filter(p => p.id !== 'peer-1' && p.id !== 'peer-2' && p.id !== 'peer-3');
-          setPeerListings([...activePresets, ...cleaned]);
+          setPeerListings(cleaned);
           localStorage.setItem('lingoland_peer_listings', JSON.stringify(cleaned));
         } catch (e) {
           console.error("Failed to parse peer listings", e);
-          setPeerListings(activePresets);
+          setPeerListings([]);
         }
       } else {
         localStorage.setItem('lingoland_peer_listings', JSON.stringify([]));
-        setPeerListings(activePresets);
+        setPeerListings([]);
       }
 
       // Sync Peer Reviews (Curated empty database by user request)
@@ -544,6 +527,7 @@ export default function MarketplacePage() {
     const updatedList = [newListing, ...peerListings];
     setPeerListings(updatedList);
     localStorage.setItem('lingoland_peer_listings', JSON.stringify(updatedList));
+    syncPeerListingsToFirestore(updatedList);
 
     // Show beautiful verification pending popup
     setShowApprovalPopup(true);
@@ -569,6 +553,7 @@ export default function MarketplacePage() {
     const updated = peerListings.map(p => p.id === id ? { ...p, status: 'approved' as const } : p);
     setPeerListings(updated);
     localStorage.setItem('lingoland_peer_listings', JSON.stringify(updated));
+    syncPeerListingsToFirestore(updated);
     toast({
       title: "Listing Approved! 🛡️✨",
       description: "This posting is now active and visible to all students in LingoLand.",
@@ -581,6 +566,7 @@ export default function MarketplacePage() {
     const updated = peerListings.map(p => p.id === id ? { ...p, status: 'rejected' as const } : p);
     setPeerListings(updated);
     localStorage.setItem('lingoland_peer_listings', JSON.stringify(updated));
+    syncPeerListingsToFirestore(updated);
     toast({
       title: "Listing Rejected ❌",
       description: "The posting status has been updated to rejected.",
@@ -594,20 +580,10 @@ export default function MarketplacePage() {
     const isOwner = listing?.ownerId === user?.uid;
     if (!isAdmin && !isOwner) return;
     const updated = peerListings.filter(p => p.id !== id);
-    setPeerListings(updated);
-    
-    // Save to localStorage (filtering out presets)
     const cleaned = updated.filter(p => p.id !== 'peer-1' && p.id !== 'peer-2' && p.id !== 'peer-3');
+    setPeerListings(cleaned);
     localStorage.setItem('lingoland_peer_listings', JSON.stringify(cleaned));
-    
-    // If it was a preset, add to deleted preset peers list!
-    if (id === 'peer-1' || id === 'peer-2' || id === 'peer-3') {
-      const deletedPeerPresets = JSON.parse(localStorage.getItem('lingoland_deleted_peer_presets') || '[]');
-      if (!deletedPeerPresets.includes(id)) {
-        deletedPeerPresets.push(id);
-        localStorage.setItem('lingoland_deleted_peer_presets', JSON.stringify(deletedPeerPresets));
-      }
-    }
+    syncPeerListingsToFirestore(cleaned);
     
     setShowDeleteConfirm(null);
     toast({
@@ -707,6 +683,7 @@ export default function MarketplacePage() {
     const updatedList = peerListings.map(p => p.id === withStatus.id ? withStatus : p);
     setPeerListings(updatedList);
     localStorage.setItem('lingoland_peer_listings', JSON.stringify(updatedList));
+    syncPeerListingsToFirestore(updatedList);
     setEditingPeerListing(null);
     toast({
       title: isAdmin ? 'Listing Updated ✅' : 'Update Submitted! 🕐',
