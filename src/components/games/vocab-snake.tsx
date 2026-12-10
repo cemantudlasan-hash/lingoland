@@ -7,13 +7,14 @@ import {
   Sparkles, Play, RotateCcw, Trophy, Crown, Medal, ShieldAlert, Clock,
   Users, UserCheck, AlertTriangle, ArrowRight, Zap, CheckCircle2, XCircle,
   SkipForward, Lock, Info, Volume2, VolumeX, Eye, BookOpen, Flame, Hash, Copy, Check,
-  Maximize, Minimize, ArrowLeft, Home, UserPlus, LogIn, User, ThumbsUp, Radio
+  Maximize, Minimize, ArrowLeft, Home, UserPlus, LogIn, User, ThumbsUp, Radio, Loader2
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/auth-context';
@@ -41,7 +42,8 @@ const THEME_CATEGORIES: Record<string, { label: string; icon: string; words: str
       'iguana', 'jaguar', 'koala', 'lemur', 'monkey', 'narwhal', 'octopus', 'penguin', 'quail',
       'rabbit', 'snake', 'tiger', 'urchin', 'vulture', 'walrus', 'yak', 'zebra', 'antelope', 'bison',
       'chameleon', 'donkey', 'eagle', 'flamingo', 'gorilla', 'hedgehog', 'impala', 'jackal', 'kangaroo',
-      'leopard', 'meerkats', 'newt', 'ostrich', 'panther', 'rooster', 'squirrel', 'toucan', 'wolf'
+      'leopard', 'meerkats', 'newt', 'ostrich', 'panther', 'rooster', 'squirrel', 'toucan', 'wolf',
+      'cat', 'dog', 'bat', 'rat', 'owl', 'ant', 'bee', 'cow', 'pig', 'hen', 'fox', 'elk', 'ape', 'ram', 'eel', 'cod', 'jay', 'ox'
     ]
   },
   food: {
@@ -51,7 +53,8 @@ const THEME_CATEGORIES: Record<string, { label: string; icon: string; words: str
       'apple', 'banana', 'cherry', 'donut', 'eggplant', 'fig', 'grape', 'honey', 'icecream', 'jam',
       'kiwi', 'lemon', 'mango', 'noodle', 'orange', 'pizza', 'quiche', 'rice', 'soup', 'taco',
       'ube', 'vanilla', 'waffle', 'yam', 'zucchini', 'avocado', 'bread', 'cheese', 'dumpling', 'espresso',
-      'hamburger', 'lasagna', 'meatball', 'pancake', 'salads', 'sandwich', 'tomato', 'yogurt'
+      'hamburger', 'lasagna', 'meatball', 'pancake', 'salads', 'sandwich', 'tomato', 'yogurt',
+      'egg', 'ham', 'pie', 'tea', 'oat', 'nut', 'pea', 'soy', 'bun', 'dip', 'cod'
     ]
   },
   school: {
@@ -60,7 +63,8 @@ const THEME_CATEGORIES: Record<string, { label: string; icon: string; words: str
     words: [
       'backpack', 'binder', 'calculator', 'chalk', 'compass', 'crayon', 'desk', 'eraser', 'folder',
       'glue', 'highlighter', 'laptop', 'marker', 'notebook', 'paper', 'pencil', 'protractor', 'ruler',
-      'scissors', 'stapler', 'textbook', 'whiteboard', 'blackboard', 'clipboard', 'dictionary', 'envelope'
+      'scissors', 'stapler', 'textbook', 'whiteboard', 'blackboard', 'clipboard', 'dictionary', 'envelope',
+      'pen', 'ink', 'map', 'bag', 'pad', 'gym', 'art', 'lab'
     ]
   },
   places: {
@@ -69,7 +73,8 @@ const THEME_CATEGORIES: Record<string, { label: string; icon: string; words: str
     words: [
       'america', 'brazil', 'canada', 'denmark', 'egypt', 'france', 'germany', 'hungary', 'india',
       'japan', 'kenya', 'london', 'mexico', 'nepal', 'oslo', 'paris', 'qatar', 'rome', 'spain',
-      'thailand', 'uganda', 'vietnam', 'washington', 'yemen', 'zambia', 'australia', 'belgium', 'china'
+      'thailand', 'uganda', 'vietnam', 'washington', 'yemen', 'zambia', 'australia', 'belgium', 'china',
+      'uk', 'rio', 'goa', 'fiji', 'peru', 'iran', 'iraq', 'oman', 'cuba', 'mali', 'chad', 'togo', 'laos', 'bali'
     ]
   },
   sports: {
@@ -78,7 +83,8 @@ const THEME_CATEGORIES: Record<string, { label: string; icon: string; words: str
     words: [
       'archery', 'baseball', 'cricket', 'dancing', 'exercise', 'football', 'golf', 'hiking',
       'icehockey', 'jogging', 'karate', 'lacrosse', 'marathon', 'netball', 'origami', 'painting',
-      'rowing', 'swimming', 'tennis', 'volleyball', 'wrestling', 'yoga', 'cycling', 'skating', 'surfing'
+      'rowing', 'swimming', 'tennis', 'volleyball', 'wrestling', 'yoga', 'cycling', 'skating', 'surfing',
+      'run', 'jog', 'ski', 'row', 'tag', 'gym', 'box', 'aim', 'dive'
     ]
   },
   nature: {
@@ -87,15 +93,16 @@ const THEME_CATEGORIES: Record<string, { label: string; icon: string; words: str
     words: [
       'atmosphere', 'biome', 'cloud', 'desert', 'ecosystem', 'forest', 'glacier', 'humidity',
       'island', 'jungle', 'krill', 'lava', 'mountain', 'nebula', 'ocean', 'planet', 'quartz',
-      'river', 'star', 'tornado', 'uranium', 'volcano', 'waterfall', 'thunder', 'lightning', 'galaxy'
+      'river', 'star', 'tornado', 'uranium', 'volcano', 'waterfall', 'thunder', 'lightning', 'galaxy',
+      'sun', 'sky', 'sea', 'air', 'ice', 'dew', 'fog', 'mud', 'oak', 'ash', 'elm', 'bay', 'orb', 'ion', 'gas'
     ]
   }
 };
 
 const DIFFICULTY_CONFIG = {
-  easy: { name: 'Easy', minLength: 3, turnTime: 30, matchTime: 180, bonusMult: 1 },
-  medium: { name: 'Medium', minLength: 4, turnTime: 20, matchTime: 300, bonusMult: 1.5 },
-  hard: { name: 'Hard', minLength: 5, turnTime: 12, matchTime: 420, bonusMult: 2.2 }
+  easy: { name: 'Easy', minLength: 2, turnTime: 30, matchTime: 180, bonusMult: 1 },
+  medium: { name: 'Medium', minLength: 2, turnTime: 20, matchTime: 300, bonusMult: 1.5 },
+  hard: { name: 'Hard', minLength: 2, turnTime: 12, matchTime: 420, bonusMult: 2.2 }
 };
 
 interface Player {
@@ -156,6 +163,12 @@ export function VocabSnake({ slug, onToggleFullscreen }: { slug?: string; onTogg
   const [matchTimeLeft, setMatchTimeLeft] = useState<number>(180);
   const [turnTimeLeft, setTurnTimeLeft] = useState<number>(20);
   const [usedWords, setUsedWords] = useState<Set<string>>(new Set());
+  const [isValidatingWord, setIsValidatingWord] = useState<boolean>(false);
+  const [invalidWordPopup, setInvalidWordPopup] = useState<{ open: boolean; word: string; reason: string }>({
+    open: false,
+    word: '',
+    reason: ''
+  });
 
   // Input & Broadcast Refs
   const inputRef = useRef<HTMLInputElement>(null);
@@ -764,6 +777,7 @@ export function VocabSnake({ slug, onToggleFullscreen }: { slug?: string; onTogg
 
   // ─── Handle Word Submission ───
   const handleWordSubmit = async (submittedWord?: string) => {
+    if (isValidatingWord) return;
     if (isCurrentPlayerObserver) {
       toast({ variant: 'destructive', title: 'Observer Mode Active', description: 'Observers are spectating and cannot submit words.' });
       return;
@@ -775,6 +789,16 @@ export function VocabSnake({ slug, onToggleFullscreen }: { slug?: string; onTogg
     const config = DIFFICULTY_CONFIG[difficulty];
     const lastWord = wordChain[wordChain.length - 1]?.word.toLowerCase() || '';
     const requiredStartLetter = lastWord.slice(-1);
+
+    if (!/^[a-z]+$/.test(rawWord)) {
+      playSoundEffect('wrong');
+      setInvalidWordPopup({
+        open: true,
+        word: rawWord,
+        reason: `"${rawWord.toUpperCase()}" is not a valid English word. Please use letters A–Z only.`
+      });
+      return;
+    }
 
     if (rawWord.charAt(0) !== requiredStartLetter) {
       playSoundEffect('wrong');
@@ -791,7 +815,7 @@ export function VocabSnake({ slug, onToggleFullscreen }: { slug?: string; onTogg
       toast({
         variant: 'destructive',
         title: 'Word Too Short!',
-        description: `Words in ${config.name} mode must be at least ${config.minLength} letters long.`
+        description: `Words must be at least ${config.minLength} letters long.`
       });
       return;
     }
@@ -807,16 +831,51 @@ export function VocabSnake({ slug, onToggleFullscreen }: { slug?: string; onTogg
     }
 
     const categoryInfo = THEME_CATEGORIES[selectedTheme];
-    if (selectedTheme !== 'general' && categoryInfo) {
-      const isThemeMatch = categoryInfo.words.some(w => w.toLowerCase() === rawWord);
-      if (!isThemeMatch) {
+    const isKnownThemeWord = categoryInfo ? categoryInfo.words.some(w => w.toLowerCase() === rawWord) : false;
+
+    if (selectedTheme !== 'general' && categoryInfo && !isKnownThemeWord) {
+      playSoundEffect('wrong');
+      setInvalidWordPopup({
+        open: true,
+        word: rawWord,
+        reason: `"${rawWord.toUpperCase()}" does not match the selected theme (${categoryInfo.label}) or is not in the theme word bank.`
+      });
+      return;
+    }
+
+    // Strictly verify that the word exists in English vocabulary (Dictionary API + Google fallback)
+    if (!isKnownThemeWord) {
+      setIsValidatingWord(true);
+      try {
+        const res = await fetch(`/api/validate-word?word=${encodeURIComponent(rawWord)}`);
+        const data = await res.json();
+        if (!data?.valid) {
+          playSoundEffect('wrong');
+          const reasonMsg =
+            data?.reason ||
+            `"${rawWord.toUpperCase()}" is invalid or does not exist in the English vocabulary.`;
+          setInvalidWordPopup({
+            open: true,
+            word: rawWord,
+            reason: reasonMsg
+          });
+          toast({
+            variant: 'destructive',
+            title: 'Invalid Word!',
+            description: reasonMsg
+          });
+          return;
+        }
+      } catch {
         playSoundEffect('wrong');
-        toast({
-          variant: 'destructive',
-          title: 'Theme Mismatch!',
-          description: `"${rawWord.toUpperCase()}" does not fit the selected theme (${categoryInfo.label}).`
+        setInvalidWordPopup({
+          open: true,
+          word: rawWord,
+          reason: `Could not verify "${rawWord.toUpperCase()}" in the vocabulary. Please try another valid word.`
         });
         return;
+      } finally {
+        setIsValidatingWord(false);
       }
     }
 
@@ -1580,6 +1639,7 @@ export function VocabSnake({ slug, onToggleFullscreen }: { slug?: string; onTogg
                         value={inputWord}
                         onChange={(e) => setInputWord(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && handleWordSubmit()}
+                        disabled={isValidatingWord}
                         onPaste={(e) => {
                           e.preventDefault();
                           toast({
@@ -1595,9 +1655,16 @@ export function VocabSnake({ slug, onToggleFullscreen }: { slug?: string; onTogg
                       <div className="flex gap-2 sm:gap-3 w-full sm:w-auto">
                         <Button
                           onClick={() => handleWordSubmit()}
+                          disabled={isValidatingWord}
                           className="flex-1 sm:flex-initial h-14 sm:h-16 px-6 sm:px-8 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base sm:text-lg rounded-2xl shadow-lg shadow-emerald-600/30"
                         >
-                          Submit
+                          {isValidatingWord ? (
+                            <span className="flex items-center gap-2">
+                              <Loader2 className="h-5 w-5 animate-spin" /> Checking...
+                            </span>
+                          ) : (
+                            'Submit'
+                          )}
                         </Button>
                         <Button
                           onClick={() => {
@@ -1688,6 +1755,49 @@ export function VocabSnake({ slug, onToggleFullscreen }: { slug?: string; onTogg
           </div>
         </div>
       )}
+
+      {/* Invalid / Non-Existent Word Pop-up */}
+      <Dialog
+        open={invalidWordPopup.open}
+        onOpenChange={(open) => {
+          setInvalidWordPopup((prev) => ({ ...prev, open }));
+          if (!open) {
+            setTimeout(() => inputRef.current?.focus(), 50);
+          }
+        }}
+      >
+        <DialogContent className="bg-zinc-950 border-2 border-rose-500/60 text-white rounded-3xl max-w-md shadow-2xl">
+          <DialogHeader className="space-y-3 text-center sm:text-left">
+            <div className="flex items-center gap-3">
+              <div className="h-11 w-11 rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center shrink-0">
+                <XCircle className="h-6 w-6 text-rose-400" />
+              </div>
+              <div>
+                <DialogTitle className="text-xl font-black text-rose-400 uppercase tracking-tight">
+                  Invalid Word
+                </DialogTitle>
+                <p className="text-xs text-zinc-400 font-semibold">
+                  No points awarded — same word turn continues
+                </p>
+              </div>
+            </div>
+            <DialogDescription className="text-sm sm:text-base text-zinc-200 leading-relaxed pt-1">
+              {invalidWordPopup.reason}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="pt-2">
+            <Button
+              onClick={() => {
+                setInvalidWordPopup((prev) => ({ ...prev, open: false }));
+                setTimeout(() => inputRef.current?.focus(), 50);
+              }}
+              className="w-full h-11 bg-rose-600 hover:bg-rose-500 text-white font-black rounded-xl"
+            >
+              Try Another Word
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
