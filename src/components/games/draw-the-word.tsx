@@ -213,11 +213,26 @@ export function DrawTheWord({ slug, onToggleFullscreen }: { slug: string; onTogg
   // ── Audio & Fullscreen ────────────────────────────────
   const [isAudioEnabled, setIsAudioEnabled] = React.useState(true);
   const [isFullscreen, setIsFullscreen] = React.useState(false);
+  const rootRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
-    const h = () => setIsFullscreen(!!document.fullscreenElement);
-    document.addEventListener("fullscreenchange", h);
-    return () => document.removeEventListener("fullscreenchange", h);
+    const syncFs = () => {
+      const fsContainer = rootRef.current?.closest("[data-fullscreen-container]");
+      const cssFs = fsContainer?.getAttribute("data-fullscreen-container") === "true";
+      setIsFullscreen(!!document.fullscreenElement || cssFs);
+    };
+    syncFs();
+    document.addEventListener("fullscreenchange", syncFs);
+    const fsContainer = rootRef.current?.closest("[data-fullscreen-container]");
+    let observer: MutationObserver | null = null;
+    if (fsContainer) {
+      observer = new MutationObserver(syncFs);
+      observer.observe(fsContainer, { attributes: true, attributeFilter: ["data-fullscreen-container"] });
+    }
+    return () => {
+      document.removeEventListener("fullscreenchange", syncFs);
+      observer?.disconnect();
+    };
   }, []);
 
   React.useEffect(() => { sfx.enabled = isAudioEnabled; }, [isAudioEnabled]);
@@ -915,38 +930,81 @@ export function DrawTheWord({ slug, onToggleFullscreen }: { slug: string; onTogg
   const renderLocalPlaying = () => {
     const allFinished = localPlayers.every((p) => p.isFinished);
     const timerPct = (timer / roundTimerConfig) * 100;
+    const activeCat = CATEGORIES.find((c) => c.id === selectedCategoryId);
     return (
-      <div className="w-full space-y-4 p-2 sm:p-4 overflow-y-auto">
+      <div className="w-full flex-1 flex flex-col min-h-0 gap-2 sm:gap-3 p-2 sm:p-4 overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-3">
-            <Badge className="bg-indigo-600/20 text-indigo-300 border-indigo-500/30 font-black text-xs px-3">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <Badge className="bg-indigo-600/20 text-indigo-300 border-indigo-500/30 font-black text-xs px-2.5 sm:px-3">
               Round {currentRound}/{roundsConfig}
             </Badge>
-            <Badge className="bg-cyan-500/20 text-cyan-300 border-cyan-500/30 text-xs font-bold uppercase px-3">
-              {CATEGORIES.find((c) => c.id === selectedCategoryId)?.emoji}
+            <Badge className="bg-cyan-500/20 text-cyan-200 border-cyan-400/40 text-xs sm:text-sm font-bold px-2.5 sm:px-3 gap-1.5">
+              <span className="text-base sm:text-lg leading-none">{activeCat?.emoji}</span>
+              <span className="hidden sm:inline">{activeCat?.name}</span>
             </Badge>
           </div>
-          <div className={cn("text-4xl font-black tabular-nums", timerColor(timer, roundTimerConfig))}>
-            {timer}s
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onToggleFullscreen}
+              className="bg-slate-900 border-slate-700 h-8 px-2.5 gap-1 text-slate-300 hover:text-white rounded-xl"
+            >
+              {isFullscreen ? <Minimize className="h-3.5 w-3.5" /> : <Maximize className="h-3.5 w-3.5" />}
+              <span className="text-[10px] font-black uppercase hidden sm:inline">
+                {isFullscreen ? "Exit" : "Full"}
+              </span>
+            </Button>
+            <div className={cn("text-2xl sm:text-4xl font-black tabular-nums", timerColor(timer, roundTimerConfig))}>
+              {timer}s
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className={cn("flex-1 h-2 bg-slate-800 rounded-full overflow-hidden")}>
-            <div className={cn("h-full rounded-full transition-all duration-1000", timerPct > 50 ? "bg-emerald-500" : timerPct > 20 ? "bg-amber-500" : "bg-red-500")}
-              style={{ width: `${timerPct}%` }} />
-          </div>
-          <span className="text-xs text-slate-500 font-bold whitespace-nowrap">Draw: <span className="text-white font-black uppercase">{currentWord}</span></span>
+        {/* Timer Bar */}
+        <div className="shrink-0 w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+          <div
+            className={cn(
+              "h-full rounded-full transition-all duration-1000",
+              timerPct > 50 ? "bg-emerald-500" : timerPct > 20 ? "bg-amber-500" : "bg-red-500"
+            )}
+            style={{ width: `${timerPct}%` }}
+          />
         </div>
 
-        {/* Canvases grid */}
-        <div className={cn("grid gap-3", localPlayers.length === 1 ? "grid-cols-1" : localPlayers.length <= 2 ? "grid-cols-2" : "grid-cols-2")}>
+        {/* High-Visibility Target Word & Emoji Banner */}
+        <div className="shrink-0 flex flex-wrap items-center justify-center gap-2 sm:gap-3 px-3 py-2 sm:py-2.5 rounded-2xl bg-gradient-to-r from-indigo-950/90 via-slate-900/95 to-cyan-950/90 border-2 border-cyan-400/50 shadow-lg">
+          <span className="text-2xl sm:text-4xl leading-none select-none" aria-hidden="true">
+            {activeCat?.emoji}
+          </span>
+          <span className="text-xs sm:text-sm font-black uppercase tracking-widest text-cyan-300">
+            Draw:
+          </span>
+          <span className="text-xl sm:text-3xl md:text-4xl font-black uppercase tracking-wider text-white drop-shadow-[0_2px_10px_rgba(34,211,238,0.4)] break-words">
+            {currentWord}
+          </span>
+        </div>
+
+        {/* Canvases grid (auto-fits full remaining height & width) */}
+        <div
+          className={cn(
+            "flex-1 min-h-0 grid gap-2 sm:gap-3",
+            localPlayers.length === 1 ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"
+          )}
+        >
           {localPlayers.map((player) => (
-            <div key={player.id} className={cn("bg-slate-900/60 border rounded-2xl p-3 space-y-2", player.isFinished ? "border-emerald-600/50" : "border-slate-800")}>
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-black text-sm text-slate-200 truncate">{player.name}</span>
-                <div className="flex items-center gap-1">
+            <div
+              key={player.id}
+              className={cn(
+                "bg-slate-900/60 border rounded-2xl p-2 sm:p-3 flex flex-col gap-1.5 sm:gap-2 min-h-0",
+                player.isFinished ? "border-emerald-600/50" : "border-slate-800"
+              )}
+            >
+              <div className="shrink-0 flex items-center justify-between gap-2">
+                <span className="font-black text-xs sm:text-sm text-slate-200 truncate">{player.name}</span>
+                <div className="flex items-center gap-1 shrink-0">
                   <Trophy className="h-3.5 w-3.5 text-amber-400" />
                   <span className="text-amber-400 font-black text-xs">{player.score}</span>
                   {player.isFinished && <Badge className="bg-emerald-600/20 text-emerald-300 text-[9px] ml-1">Done</Badge>}
@@ -955,7 +1013,7 @@ export function DrawTheWord({ slug, onToggleFullscreen }: { slug: string; onTogg
 
               {/* Brush tools */}
               {!player.isFinished && (
-                <div className="flex items-center gap-1 flex-wrap">
+                <div className="shrink-0 flex items-center gap-1 flex-wrap">
                   {BRUSH_PRESETS.map((b) => (
                     <button key={b.value} onClick={() => setPlayerBrushPreset(player.id, b.value)}
                       className={cn("px-2 py-0.5 rounded-lg text-[10px] font-black border transition-all", strokeWidth[player.id] === b.value ? "bg-indigo-600 border-indigo-400 text-white" : "bg-slate-800 border-slate-700 text-slate-400")}>
@@ -978,8 +1036,8 @@ export function DrawTheWord({ slug, onToggleFullscreen }: { slug: string; onTogg
                 </div>
               )}
 
-              {/* Canvas */}
-              <div className="rounded-xl overflow-hidden border border-slate-700 relative" style={{ height: localPlayers.length === 1 ? 320 : localPlayers.length === 2 ? 260 : 200 }}>
+              {/* Canvas fills all available space */}
+              <div className="flex-1 min-h-[160px] sm:min-h-[220px] rounded-xl overflow-hidden border border-slate-700 relative">
                 {/* @ts-ignore */}
                 <DynamicCanvas
                   ref={(el: ReactSketchCanvasRef | null) => { canvasRefs.current[player.id] = el; }}
@@ -987,7 +1045,7 @@ export function DrawTheWord({ slug, onToggleFullscreen }: { slug: string; onTogg
                   strokeColor={strokeColor[player.id] || "#000000"}
                   strokeWidth={strokeWidth[player.id] || 6}
                   canvasColor="white"
-                  height={`${localPlayers.length === 1 ? 320 : localPlayers.length === 2 ? 260 : 200}px`}
+                  height="100%"
                   width="100%"
                 />
                 {player.isFinished && (
@@ -999,7 +1057,7 @@ export function DrawTheWord({ slug, onToggleFullscreen }: { slug: string; onTogg
 
               {!player.isFinished && (
                 <button onClick={() => handleLocalPlayerFinished(player.id)}
-                  className="w-full py-2 bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-black text-xs rounded-xl hover:scale-105 transition-all">
+                  className="shrink-0 w-full py-2 bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-black text-xs sm:text-sm rounded-xl hover:opacity-95 transition-all">
                   ✓ I'm Done!
                 </button>
               )}
@@ -1008,13 +1066,13 @@ export function DrawTheWord({ slug, onToggleFullscreen }: { slug: string; onTogg
         </div>
 
         {allFinished && activeEvaluator === "none" && (
-          <div className="flex gap-3">
+          <div className="shrink-0 flex flex-col sm:flex-row gap-2 sm:gap-3">
             <button onClick={() => { sfx.playBeep(440, 0.08); setActiveEvaluator("teacher"); setTimerActive(false); setLocalGameState("evaluation"); }}
-              className="flex-1 py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white font-black text-sm rounded-2xl hover:scale-105 transition-all flex items-center justify-center gap-2">
+              className="flex-1 py-2.5 sm:py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white font-black text-xs sm:text-sm rounded-2xl hover:opacity-95 transition-all flex items-center justify-center gap-2">
               <UserCheck className="h-5 w-5" /> Teacher Check
             </button>
             <button onClick={handleLocalTimerTimeout}
-              className="flex-1 py-3 bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-black text-sm rounded-2xl hover:scale-105 transition-all flex items-center justify-center gap-2">
+              className="flex-1 py-2.5 sm:py-3 bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-black text-xs sm:text-sm rounded-2xl hover:opacity-95 transition-all flex items-center justify-center gap-2">
               <Sparkles className="h-5 w-5" /> AI Scan
             </button>
           </div>
@@ -1431,37 +1489,62 @@ export function DrawTheWord({ slug, onToggleFullscreen }: { slug: string; onTogg
     if (!room) return null;
     const timerLimit = room.config.timerLimit;
     const timerPct = (onlineTimer / timerLimit) * 100;
+    const activeCat = CATEGORIES.find((c) => c.id === room.config.categoryId);
 
     return (
-      <div className="max-w-2xl mx-auto w-full space-y-4 p-4">
+      <div className="w-full flex-1 flex flex-col min-h-0 gap-2 sm:gap-3 p-2 sm:p-4 overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex flex-col">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
             <Badge className="bg-indigo-600/20 text-indigo-300 border-indigo-500/30 font-black text-xs w-fit">
               Round {room.currentRound}/{room.config.rounds}
             </Badge>
-            <span className="text-slate-500 text-[10px] mt-1">{Object.values(room.players).filter((p) => p.isFinished).length}/{Object.keys(room.players).length} submitted</span>
+            <span className="text-slate-400 text-xs font-bold">
+              {Object.values(room.players).filter((p) => p.isFinished).length}/{Object.keys(room.players).length} submitted
+            </span>
           </div>
-          <div className={cn("text-4xl font-black tabular-nums", timerColor(onlineTimer, timerLimit))}>
-            {onlineTimer}s
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onToggleFullscreen}
+              className="bg-slate-900 border-slate-700 h-8 px-2.5 gap-1 text-slate-300 hover:text-white rounded-xl"
+            >
+              {isFullscreen ? <Minimize className="h-3.5 w-3.5" /> : <Maximize className="h-3.5 w-3.5" />}
+              <span className="text-[10px] font-black uppercase hidden sm:inline">
+                {isFullscreen ? "Exit" : "Full"}
+              </span>
+            </Button>
+            <div className={cn("text-2xl sm:text-4xl font-black tabular-nums", timerColor(onlineTimer, timerLimit))}>
+              {onlineTimer}s
+            </div>
           </div>
         </div>
-        <div className="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+        <div className="shrink-0 w-full h-2 bg-slate-800 rounded-full overflow-hidden">
           <div className={cn("h-full rounded-full transition-all", timerPct > 50 ? "bg-emerald-500" : timerPct > 20 ? "bg-amber-500" : "bg-red-500")}
             style={{ width: `${timerPct}%` }} />
         </div>
-        <div className="text-center">
-          <span className="text-slate-400 text-sm">Draw: </span>
-          <span className="text-2xl font-black text-white uppercase tracking-wide">{room.currentWord}</span>
+
+        {/* High-Visibility Target Word & Emoji Banner */}
+        <div className="shrink-0 flex flex-wrap items-center justify-center gap-2 sm:gap-3 px-3 py-2 sm:py-2.5 rounded-2xl bg-gradient-to-r from-indigo-950/90 via-slate-900/95 to-cyan-950/90 border-2 border-cyan-400/50 shadow-lg">
+          <span className="text-2xl sm:text-4xl leading-none select-none" aria-hidden="true">
+            {activeCat?.emoji || "🎨"}
+          </span>
+          <span className="text-xs sm:text-sm font-black uppercase tracking-widest text-cyan-300">
+            Draw:
+          </span>
+          <span className="text-xl sm:text-3xl md:text-4xl font-black uppercase tracking-wider text-white drop-shadow-[0_2px_10px_rgba(34,211,238,0.4)] break-words">
+            {room.currentWord}
+          </span>
         </div>
 
         {/* Canvas */}
         {!isLocalSubmitted ? (
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex-1 min-h-0 flex flex-col gap-2 sm:gap-3">
+            <div className="shrink-0 flex items-center gap-2 flex-wrap">
               {BRUSH_PRESETS.map((b) => (
                 <button key={b.value} onClick={() => setOnlineStrokeWidth(b.value)}
-                  className={cn("px-3 py-1 rounded-xl text-xs font-black border transition-all", onlineStrokeWidth === b.value ? "bg-indigo-600 border-indigo-400 text-white" : "bg-slate-800 border-slate-700 text-slate-400")}>
+                  className={cn("px-2.5 py-1 rounded-xl text-xs font-black border transition-all", onlineStrokeWidth === b.value ? "bg-indigo-600 border-indigo-400 text-white" : "bg-slate-800 border-slate-700 text-slate-400")}>
                   {b.label}
                 </button>
               ))}
@@ -1479,23 +1562,23 @@ export function DrawTheWord({ slug, onToggleFullscreen }: { slug: string; onTogg
                 <Trash2 className="h-4 w-4" />
               </button>
             </div>
-            <div className="rounded-2xl overflow-hidden border border-slate-700" style={{ height: 320 }}>
+            <div className="flex-1 min-h-[180px] sm:min-h-[240px] rounded-2xl overflow-hidden border border-slate-700">
               <DynamicCanvas
                 ref={onlineCanvasRef}
                 strokeColor={onlineStrokeColor}
                 strokeWidth={onlineStrokeWidth}
                 canvasColor="white"
-                height="320px"
+                height="100%"
                 width="100%"
               />
             </div>
             <button onClick={() => handleOnlineSubmitDrawing(false)}
-              className="w-full py-4 bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-black text-sm rounded-2xl hover:scale-105 transition-all flex items-center justify-center gap-2">
+              className="shrink-0 w-full py-3 sm:py-4 bg-gradient-to-r from-emerald-500 to-cyan-600 text-white font-black text-xs sm:text-sm rounded-2xl hover:opacity-95 transition-all flex items-center justify-center gap-2">
               <CheckCircle2 className="h-5 w-5" /> I'm Done Drawing!
             </button>
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center gap-5 py-10 text-center">
+          <div className="flex-1 flex flex-col items-center justify-center gap-5 py-10 text-center">
             <CheckCircle2 className="h-16 w-16 text-emerald-400 animate-bounce" />
             <h3 className="text-xl font-black text-white">Drawing Submitted!</h3>
             <p className="text-slate-400 text-sm">Waiting for other players to finish...</p>
@@ -1748,7 +1831,7 @@ export function DrawTheWord({ slug, onToggleFullscreen }: { slug: string; onTogg
   };
 
   return (
-    <div className="fixed inset-0 z-[80] flex flex-col bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 overflow-y-auto">
+    <div ref={rootRef} className="fixed inset-0 z-[80] h-[100dvh] w-full flex flex-col bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 overflow-y-auto overflow-x-hidden">
       {/* Floating particles */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
         <div className="absolute top-10 left-10 w-2 h-2 bg-indigo-500/30 rounded-full blur-[1px]" />
@@ -1756,7 +1839,7 @@ export function DrawTheWord({ slug, onToggleFullscreen }: { slug: string; onTogg
         <div className="absolute bottom-20 left-1/3 w-2.5 h-2.5 bg-pink-500/20 rounded-full blur-[1px]" />
         <div className="absolute bottom-1/3 right-10 w-2 h-2 bg-cyan-500/30 rounded-full blur-[1px]" />
       </div>
-      <div className="relative z-10 w-full flex-1 flex flex-col">
+      <div className="relative z-10 w-full flex-1 min-h-0 flex flex-col">
         {renderContent()}
       </div>
     </div>

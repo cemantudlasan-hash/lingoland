@@ -2639,7 +2639,8 @@ export function PresentationForm() {
     if (!queryText) return;
     setIsLoadingSplit(true);
     try {
-      const response = await fetch(`/api/image-picker?query=${encodeURIComponent(queryText)}&source=${engineSource}&tab=${targetTab}&count=12`);
+      const topicParam = presentation?.title ? `&topic=${encodeURIComponent(presentation.title)}` : '';
+      const response = await fetch(`/api/image-picker?query=${encodeURIComponent(queryText)}&source=${engineSource}&tab=${targetTab}&count=12${topicParam}`);
       const data = await response.json();
       if (data.success) {
         if (targetTab === 'SEARCH') {
@@ -2688,6 +2689,7 @@ export function PresentationForm() {
       description: `Searching fresh image for Slide ${slideIndex + 1}...`,
     });
 
+    const slideImageQuery = (presentation?.slides?.[slideIndex]?.imageQuery || '').trim();
     const cleanTopic = (presentation?.title || '')
       .replace(/\b(presentation|lesson|overview|guide|slides?|talk|document)\b/gi, '')
       .trim();
@@ -2696,12 +2698,12 @@ export function PresentationForm() {
       .trim();
 
     const queries = [
+      slideImageQuery,
       `${cleanTopic} ${cleanTitle}`.trim(),
+      cleanTitle && cleanTopic ? `${cleanTitle} ${cleanTopic} concept` : '',
       cleanTitle || cleanTopic,
-      `${cleanTopic} visual concepts`,
       cleanTopic,
-      'education concept photo'
-    ].filter(q => q.length > 2);
+    ].filter((q, idx, arr) => q.length > 2 && arr.indexOf(q) === idx);
 
     const sources: Array<'unsplash' | 'google' | 'bing'> = [
       photoSource === 'unsplash' ? 'bing' : 'unsplash',
@@ -2711,6 +2713,7 @@ export function PresentationForm() {
 
     let foundImageUrl: string | null = null;
     const currentUrl = slidePhotos[slideIndex];
+    const topicParam = (cleanTopic || presentation?.title) ? `&topic=${encodeURIComponent(cleanTopic || presentation?.title || '')}` : '';
 
     for (const q of queries) {
       if (foundImageUrl) break;
@@ -2722,7 +2725,7 @@ export function PresentationForm() {
 
       for (const src of sources) {
         try {
-          const res = await fetch(`/api/image-picker?query=${encodeURIComponent(cleanQ)}&source=${src}&count=6`);
+          const res = await fetch(`/api/image-picker?query=${encodeURIComponent(cleanQ)}&source=${src}&count=6${topicParam}`);
           const data = await res.json();
           if (data.success && data.images && data.images.length > 0) {
             const candidate = data.images.find((img: any) => img.url && img.url !== currentUrl);
@@ -2773,7 +2776,8 @@ export function PresentationForm() {
     const cleanTitle = (slideTitle || '')
       .replace(/\b(welcome to|introduction to|overview of|summary of|conclusion|part \d+|slide \d+)\b/gi, '')
       .trim();
-    const initialQuery = cleanTitle || cleanTopic || presentation?.title || "";
+    const slideImageQuery = (presentation?.slides?.[slideIndex]?.imageQuery || '').trim();
+    const initialQuery = slideImageQuery || `${cleanTopic} ${cleanTitle}`.trim() || cleanTitle || cleanTopic || presentation?.title || "";
     setSplitQuery(initialQuery);
     setActiveSplitTab('IMAGES');
     setShowSplitSearch(true);
@@ -4696,7 +4700,7 @@ export function PresentationForm() {
                   placeholder="Folder name..." 
                   value={folderName} 
                   onChange={(e) => setFolderName(e.target.value)}
-                  className="h-8 text-xs bg-slate-900 border-slate-750 text-white rounded-lg"
+                  className="h-8 text-xs bg-slate-900 border-slate-700 text-white rounded-lg"
                   onKeyDown={(e) => e.key === 'Enter' && handleCreateFolder()}
                 />
                 <Button size="sm" onClick={handleCreateFolder} className="h-8 text-xs font-bold rounded-lg px-2 bg-purple-600 hover:bg-purple-500">Add</Button>
@@ -4745,7 +4749,7 @@ export function PresentationForm() {
                               key={pres.id} 
                               className={cn(
                                 "flex items-center justify-between group p-1.5 rounded-lg text-xs cursor-pointer hover:bg-white/5 transition-all",
-                                activeDbId === pres.id ? "bg-purple-650/40 text-purple-200 border-l-2 border-purple-500" : "text-slate-400"
+                                activeDbId === pres.id ? "bg-purple-600/40 text-purple-200 border-l-2 border-purple-500" : "text-slate-400"
                               )}
                             >
                               <div className="flex items-center gap-1.5 flex-1 min-w-0" onClick={() => loadDbPresentation(pres)}>
@@ -4778,7 +4782,7 @@ export function PresentationForm() {
                         key={pres.id} 
                         className={cn(
                           "flex items-center justify-between group p-1.5 rounded-lg text-xs cursor-pointer hover:bg-white/5 transition-all",
-                          activeDbId === pres.id ? "bg-purple-650/40 text-purple-200 border-l-2 border-purple-500" : "text-slate-400"
+                          activeDbId === pres.id ? "bg-purple-600/40 text-purple-200 border-l-2 border-purple-500" : "text-slate-400"
                         )}
                       >
                         <div className="flex items-center gap-1.5 flex-1 min-w-0" onClick={() => loadDbPresentation(pres)}>
@@ -5060,7 +5064,7 @@ export function PresentationForm() {
                   <Button 
                     onClick={handleSaveToDb} 
                     disabled={isSavingDb} 
-                    className="w-full sm:w-auto h-9 px-4 text-xs font-extrabold rounded-lg bg-gradient-to-r from-purple-650 to-indigo-650 hover:from-purple-500 hover:to-indigo-500 text-white shadow-lg"
+                    className="w-full sm:w-auto h-9 px-4 text-xs font-extrabold rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-lg"
                   >
                     {isSavingDb ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}
                     {activeDbId ? "Save Outline Changes" : "Save to Outline Library"}
@@ -5545,9 +5549,10 @@ export function PresentationForm() {
                         e.stopPropagation();
                         handleShowImage(selectionText);
                       }}
-                      className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-purple-650 to-indigo-650 hover:from-purple-500 hover:to-indigo-500 text-white rounded-full flex items-center gap-1 transition-all active:scale-95 shrink-0 shadow-sm"
+                      style={{ backgroundColor: '#7c3aed', color: '#ffffff' }}
+                      className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider bg-purple-600 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-full flex items-center gap-1 transition-all active:scale-95 shrink-0 shadow-sm border border-purple-400/50"
                     >
-                      <Search className="h-3 w-3" /> Show Image
+                      <Search className="h-3 w-3 text-white" /> Show Image
                     </button>
                     <button
                       type="button"
@@ -5559,9 +5564,10 @@ export function PresentationForm() {
                         e.stopPropagation();
                         handleCoverText(selectionText);
                       }}
-                      className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider bg-slate-800 hover:bg-slate-750 text-slate-200 rounded-full flex items-center gap-1 transition-all active:scale-95 shrink-0 border border-slate-700 hover:border-purple-500/50"
+                      style={{ backgroundColor: '#1e293b', color: '#f1f5f9' }}
+                      className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-slate-100 rounded-full flex items-center gap-1 transition-all active:scale-95 shrink-0 border border-slate-600 hover:border-purple-500/50"
                     >
-                      <EyeOff className="h-3 w-3 text-purple-400" /> Cover Text
+                      <EyeOff className="h-3 w-3 text-purple-300" /> Cover Text
                     </button>
                   </div>
                 )}
@@ -5864,7 +5870,7 @@ export function PresentationForm() {
                                 setSplitQuery(selectionText);
                                 handleSearchSplit(selectionText, activeSplitSource);
                               }}
-                              className="w-full bg-gradient-to-r from-purple-650 to-indigo-650 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold h-9 rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-indigo-600/10 text-xs"
+                              className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold h-9 rounded-xl flex items-center justify-center gap-1.5 shadow-md shadow-indigo-600/10 text-xs"
                             >
                               <Search className="h-3.5 w-3.5 animate-pulse" />
                               Search External Web Library (Split Screen)
@@ -5997,7 +6003,7 @@ export function PresentationForm() {
                             handleInsertTextToSlide(selectedTextContent);
                             setShowTextModal(false);
                           }}
-                          className="h-10 text-xs font-black uppercase tracking-wider bg-gradient-to-r from-purple-650 to-indigo-650 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl shadow-md"
+                          className="h-10 text-xs font-black uppercase tracking-wider bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl shadow-md"
                         >
                           Insert to Slide
                         </Button>
@@ -6300,7 +6306,7 @@ export function PresentationForm() {
                                   <Button
                                     size="sm"
                                     onClick={() => handleInsertTextToSlide(result.snippet)}
-                                    className="h-6 px-2 text-[9px] font-black uppercase tracking-wider bg-gradient-to-r from-purple-650 to-indigo-650 hover:from-purple-500 hover:to-indigo-500 text-white rounded-lg"
+                                    className="h-6 px-2 text-[9px] font-black uppercase tracking-wider bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-lg"
                                   >
                                     Insert Snippet
                                   </Button>
@@ -6367,7 +6373,7 @@ export function PresentationForm() {
                                 <Button
                                   size="sm"
                                   onClick={() => handleInsertTextToSlide(`Video Reference: [${video.title}](${video.url})`)}
-                                  className="h-6.5 text-[9px] font-black uppercase tracking-widest bg-gradient-to-r from-purple-650 to-indigo-650 hover:from-purple-500 hover:to-indigo-500 text-white rounded-lg flex-1"
+                                  className="h-6.5 text-[9px] font-black uppercase tracking-widest bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-lg flex-1"
                                 >
                                   Insert Link
                                 </Button>
@@ -6594,7 +6600,7 @@ export function PresentationForm() {
                             href={activeVideoUrl} 
                             target="_blank" 
                             rel="noopener noreferrer"
-                            className="px-4 py-2 bg-purple-650 hover:bg-purple-500 text-white text-xs font-black uppercase rounded-xl transition-all shadow-md"
+                            className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-black uppercase rounded-xl transition-all shadow-md"
                           >
                             Open Video in New Tab
                           </a>
@@ -6621,7 +6627,7 @@ export function PresentationForm() {
                             setShowVideoLightbox(false);
                           }
                         }}
-                        className="h-9 px-4 text-xs font-black uppercase tracking-wider bg-gradient-to-r from-purple-650 to-indigo-650 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl shadow-md"
+                        className="h-9 px-4 text-xs font-black uppercase tracking-wider bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white rounded-xl shadow-md"
                       >
                         Insert Video Reference Link
                       </Button>
@@ -6954,7 +6960,7 @@ export function PresentationForm() {
                               id="insert-photos-checkbox" 
                               checked={insertPhotos} 
                               onChange={(e) => setInsertPhotos(e.target.checked)} 
-                              className="h-4 w-4 rounded border-slate-800 bg-slate-950 text-purple-650 focus:ring-purple-500/20"
+                              className="h-4 w-4 rounded border-slate-800 bg-slate-950 text-purple-600 focus:ring-purple-500/20"
                             />
                             <Label htmlFor="insert-photos-checkbox" className="text-xs font-bold text-slate-300 cursor-pointer">
                               Insert related photos on slides
@@ -7007,7 +7013,7 @@ export function PresentationForm() {
                             id="enable-3d-checkbox" 
                             checked={enable3D} 
                             onChange={(e) => setEnable3D(e.target.checked)} 
-                            className="h-4 w-4 rounded border-slate-800 bg-slate-950 text-purple-650 focus:ring-purple-500/20"
+                            className="h-4 w-4 rounded border-slate-800 bg-slate-950 text-purple-600 focus:ring-purple-500/20"
                           />
                           <Label htmlFor="enable-3d-checkbox" className="text-xs font-bold text-slate-300 cursor-pointer">
                             Enable 3D Themes & Background Effects
@@ -7017,7 +7023,7 @@ export function PresentationForm() {
                     </div>
                   </div>
 
-                  <Button type="submit" disabled={isLoading || isParsing} className="h-11 px-6 font-extrabold rounded-xl bg-gradient-to-r from-purple-650 to-indigo-650 hover:from-purple-500 hover:to-indigo-500 text-white shadow-lg">
+                  <Button type="submit" disabled={isLoading || isParsing} className="h-11 px-6 font-extrabold rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-lg">
                     {isLoading ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     ) : (

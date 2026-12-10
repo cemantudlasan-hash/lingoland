@@ -22,7 +22,7 @@ import {
   DialogFooter,
 } from '../ui/dialog';
 import { Input } from '../ui/input';
-import { generateMysteryBoxItem } from '@/ai/flows/generate-mystery-box-item';
+import { generateMysteryBoxBoard } from '@/ai/flows/generate-mystery-box-item';
 import {
   Loader2,
   Sparkles,
@@ -114,19 +114,13 @@ export function MysteryBox({ slug, onToggleFullscreen }: { slug: string; onToggl
     setUsedQuestions([]);
 
     try {
-      const newBoxesData: Omit<Box, 'id' | 'label' | 'points' | 'opened'>[] = [];
-      const currentUsedQuestions: string[] = [];
+      const newBoxesData = await generateMysteryBoxBoard({
+        topics,
+        difficulty: 'easy',
+        count: BOX_COUNT,
+      });
 
-      for (let i = 0; i < BOX_COUNT; i++) {
-        const item = await generateMysteryBoxItem({
-          topic: topics[Math.floor(Math.random() * topics.length)],
-          difficulty: 'easy',
-          usedQuestions: currentUsedQuestions,
-        });
-        newBoxesData.push(item);
-        currentUsedQuestions.push(item.question);
-      }
-      
+      const currentUsedQuestions = newBoxesData.map((item) => item.question);
       setUsedQuestions(currentUsedQuestions);
 
       const shuffledPoints = shuffleArray([...boxPointValues]);

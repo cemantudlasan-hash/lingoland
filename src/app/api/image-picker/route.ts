@@ -568,9 +568,55 @@ const fetchImagesForSource = async (query: string, source: string, count: number
   return images.slice(0, count);
 };
 
+const STOP_WORDS = new Set([
+  'the', 'and', 'for', 'with', 'from', 'into', 'about', 'introduction', 'overview',
+  'summary', 'conclusion', 'lesson', 'guide', 'slide', 'slides', 'part', 'topic'
+]);
+
+function extractTopicKeywords(text: string): string[] {
+  return cleanQuery(text)
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+}
+
+function buildTopicAnchoredQuery(query: string, topic?: string | null): string {
+  const base = enhanceEducationalQuery(query);
+  if (!topic) {
+    const words = base.split(/\s+/).filter(Boolean);
+    // Single abstract word often returns unrelated brand/band results on web image engines
+    if (words.length === 1 && !AVAILABLE_IMAGES_STORAGE[words[0].toLowerCase()]) {
+      return `${base} education concept`;
+    }
+    return base;
+  }
+
+  const topicWords = extractTopicKeywords(topic).slice(0, 3);
+  const baseLower = base.toLowerCase();
+  const missingTopicWords = topicWords.filter((w) => !baseLower.includes(w));
+  if (missingTopicWords.length === 0) return base;
+  return `${base} ${missingTopicWords.join(' ')}`.trim();
+}
+
+function rankImagesByTopicRelevance(images: any[], query: string, topic?: string | null): any[] {
+  const keywords = Array.from(
+    new Set([...extractTopicKeywords(query), ...extractTopicKeywords(topic || '')])
+  );
+  if (keywords.length === 0) return images;
+
+  return [...images].sort((a, b) => {
+    const textA = `${a.title || ''} ${a.url || ''}`.toLowerCase();
+    const textB = `${b.title || ''} ${b.url || ''}`.toLowerCase();
+    const scoreA = keywords.reduce((acc, k) => acc + (textA.includes(k) ? 1 : 0), 0);
+    const scoreB = keywords.reduce((acc, k) => acc + (textB.includes(k) ? 1 : 0), 0);
+    return scoreB - scoreA;
+  });
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const query = searchParams.get('query');
+  const topic = searchParams.get('topic');
   const source = searchParams.get('source') || 'google';
   const tab = searchParams.get('tab') || 'IMAGES';
   const count = parseInt(searchParams.get('count') || '12', 10);
@@ -587,27 +633,30 @@ export async function GET(request: Request) {
     );
   }
 
+  const anchoredQuery = buildTopicAnchoredQuery(query, topic);
+
   try {
     const activeTab = tab.toUpperCase();
 
     if (activeTab === 'SEARCH') {
-      const results = await fetchBingWebSearch(query, 6);
+      const results = await fetchBingWebSearch(anchoredQuery, 6);
       return NextResponse.json({
         success: true,
         webResults: results,
       });
     } else if (activeTab === 'VIDEOS') {
-      const results = await fetchYouTubeVideos(query, 6);
+      const results = await fetchYouTubeVideos(anchoredQuery, 6);
       return NextResponse.json({
         success: true,
         videos: results,
       });
     } else if (activeTab === 'ALL') {
-      const [images, webResults, videos] = await Promise.all([
-        fetchImagesForSource(query, source, 6),
-        fetchBingWebSearch(query, 3),
-        fetchYouTubeVideos(query, 3),
+      const [rawImages, webResults, videos] = await Promise.all([
+        fetchImagesForSource(anchoredQuery, source, 6),
+        fetchBingWebSearch(anchoredQuery, 3),
+        fetchYouTubeVideos(anchoredQuery, 3),
       ]);
+      const images = rankImagesByTopicRelevance(rawImages, query, topic);
       return NextResponse.json({
         success: true,
         images,
@@ -615,7 +664,8 @@ export async function GET(request: Request) {
         videos,
       });
     } else {
-      const images = await fetchImagesForSource(query, source, count);
+      const rawImages = await fetchImagesForSource(anchoredQuery, source, count);
+      const images = rankImagesByTopicRelevance(rawImages, query, topic);
       if (images.length > 0) {
         return NextResponse.json({
           success: true,
