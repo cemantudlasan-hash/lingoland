@@ -60,8 +60,88 @@ const generateOddOneOutFlow = ai.defineFlow(
   }
 );
 
+const ODD_ONE_OUT_FALLBACKS: Record<OddOneOutInput['difficulty'], OddOneOutOutput[]> = {
+  beginner: [
+    {
+      items: ['Apple', 'Banana', 'Orange', 'Chair'],
+      correctIndex: 3,
+      theme: 'Fruits',
+      explanation: 'Apple, Banana, and Orange are fruits, while Chair is a piece of furniture.',
+    },
+    {
+      items: ['Dog', 'Cat', 'Table', 'Rabbit'],
+      correctIndex: 2,
+      theme: 'Pets / Animals',
+      explanation: 'Dog, Cat, and Rabbit are animals, while Table is an object.',
+    },
+    {
+      items: ['Red', 'Blue', 'Green', 'Run'],
+      correctIndex: 3,
+      theme: 'Colors',
+      explanation: 'Red, Blue, and Green are colors, while Run is an action verb.',
+    },
+  ],
+  intermediate: [
+    {
+      items: ['Quickly', 'Happily', 'Loudly', 'Green'],
+      correctIndex: 3,
+      theme: 'Adverbs of Manner',
+      explanation: 'Quickly, Happily, and Loudly are adverbs, whereas Green is an adjective.',
+    },
+    {
+      items: ['Violin', 'Piano', 'Flute', 'Canvas'],
+      correctIndex: 3,
+      theme: 'Musical Instruments',
+      explanation: 'Violin, Piano, and Flute are musical instruments, whereas Canvas is used for painting.',
+    },
+    {
+      items: ['Run', 'Jump', 'Swim', 'Book'],
+      correctIndex: 3,
+      theme: 'Action Verbs',
+      explanation: 'Run, Jump, and Swim are action verbs, whereas Book is a noun.',
+    },
+  ],
+  advanced: [
+    {
+      items: ['Ephemeral', 'Fleeting', 'Transient', 'Perpetual'],
+      correctIndex: 3,
+      theme: 'Short-lived / Temporary',
+      explanation: 'Ephemeral, Fleeting, and Transient mean lasting a short time, while Perpetual means never-ending.',
+    },
+    {
+      items: ['Metaphor', 'Simile', 'Alliteration', 'Paragraph'],
+      correctIndex: 3,
+      theme: 'Figurative Language Devices',
+      explanation: 'Metaphor, Simile, and Alliteration are literary devices, while Paragraph is a structural unit of writing.',
+    },
+    {
+      items: ['Meticulous', 'Thorough', 'Diligent', 'Negligent'],
+      correctIndex: 3,
+      theme: 'Careful & Attentive',
+      explanation: 'Meticulous, Thorough, and Diligent describe careful work, while Negligent means careless.',
+    },
+  ],
+};
+
+function getOddOneOutFallback(input: OddOneOutInput): OddOneOutOutput {
+  const used = new Set((input.usedSets ?? []).map(s => s.toLowerCase()));
+  const pool = ODD_ONE_OUT_FALLBACKS[input.difficulty] ?? ODD_ONE_OUT_FALLBACKS.beginner;
+  const available = pool.filter(
+    item => !used.has(item.theme.toLowerCase()) && !used.has(item.explanation.toLowerCase())
+  );
+  const candidates = available.length > 0 ? available : pool;
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
 export async function generateOddOneOut(
   input: OddOneOutInput
 ): Promise<OddOneOutOutput> {
-  return generateOddOneOutFlow(input);
+  try {
+    const res = await generateOddOneOutFlow(input);
+    if (res && res.items?.length === 4) return res;
+    throw new Error('Empty response from generateOddOneOutFlow');
+  } catch (err) {
+    console.warn('generateOddOneOut failed, using fallback:', err);
+    return getOddOneOutFallback(input);
+  }
 }

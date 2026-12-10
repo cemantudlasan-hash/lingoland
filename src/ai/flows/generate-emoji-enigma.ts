@@ -78,8 +78,38 @@ const generateEmojiEnigmaFlow = ai.defineFlow(
   }
 );
 
+function getEmojiEnigmaFallback(
+  input: GenerateEmojiEnigmaInput
+): GenerateEmojiEnigmaOutput {
+  const used = new Set((input.usedAnswers ?? []).map((a) => a.trim().toLowerCase()));
+  const unused = EMOJI_ENIGMA_DATA.filter((item) => !used.has(item.answer.toLowerCase()));
+  const pool = unused.length > 0 ? unused : EMOJI_ENIGMA_DATA;
+  if (pool.length > 0) {
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    return {
+      emojis: chosen.emojis,
+      answer: chosen.answer,
+      clue: chosen.clue,
+      explanation: chosen.explanation,
+    };
+  }
+  return {
+    emojis: '🌧️🐱🐶',
+    answer: 'Raining cats and dogs',
+    clue: 'A common English idiom about heavy weather.',
+    explanation: 'Rain plus a cat and a dog represents the idiom "raining cats and dogs," meaning raining very hard.',
+  };
+}
+
 export async function generateEmojiEnigma(
   input: GenerateEmojiEnigmaInput
 ): Promise<GenerateEmojiEnigmaOutput> {
-  return generateEmojiEnigmaFlow(input);
+  try {
+    const res = await generateEmojiEnigmaFlow(input);
+    if (res) return res;
+    throw new Error('Empty');
+  } catch (err) {
+    console.warn('generateEmojiEnigma fallback:', err);
+    return getEmojiEnigmaFallback(input);
+  }
 }

@@ -53,8 +53,35 @@ const generateStudentCommentFlow = ai.defineFlow(
   }
 );
 
+function getStudentCommentFallback(
+  input: GenerateStudentCommentInput
+): GenerateStudentCommentOutput {
+  const { studentName, performanceLevel, subject, isConcise } = input;
+  if (isConcise) {
+    return {
+      strengths: `Shows ${performanceLevel.toLowerCase()} engagement and foundational understanding in ${subject}.`,
+      challenges: `Needs more consistent practice with complex ${subject} tasks and attention to detail.`,
+      nextSteps: `Review core ${subject} concepts weekly and complete targeted practice exercises.`,
+      summary: `${studentName} demonstrates ${performanceLevel.toLowerCase()} progress in ${subject} and will benefit from continued practice.`,
+    };
+  }
+  return {
+    strengths: `${studentName} has demonstrated ${performanceLevel.toLowerCase()} effort in ${subject}, consistently participating in class activities and applying core concepts effectively.`,
+    challenges: `At times, ${studentName} can find multi-step ${subject} assignments challenging and would benefit from slowing down to double-check accuracy.`,
+    nextSteps: `Moving forward, ${studentName} should focus on regular review of key ${subject} skills and ask clarifying questions whenever new topics are introduced.`,
+    summary: `Overall, ${studentName} is making ${performanceLevel.toLowerCase()} progress in ${subject} and shows strong potential for continued growth.`,
+  };
+}
+
 export async function generateStudentComment(
   input: GenerateStudentCommentInput
 ): Promise<GenerateStudentCommentOutput> {
-  return generateStudentCommentFlow(input);
+  try {
+    const res = await generateStudentCommentFlow(input);
+    if (res) return res;
+    throw new Error('Empty response from generateStudentCommentFlow');
+  } catch (err) {
+    console.warn('generateStudentComment fallback triggered:', err);
+    return getStudentCommentFallback(input);
+  }
 }

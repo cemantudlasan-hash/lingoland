@@ -7,6 +7,7 @@
 
 import {ai} from '@/ai/genkit';
 import {GenerateRubricInputSchema, GenerateRubricOutputSchema, type GenerateRubricInput, type GenerateRubricOutput } from '@/ai/flows/schemas/rubric-schema';
+import { buildFallbackRubric } from '@/lib/web-fallback';
 
 
 const prompt = ai.definePrompt({
@@ -56,5 +57,12 @@ const generateRubricFlow = ai.defineFlow(
 export async function generateRubric(
   input: GenerateRubricInput
 ): Promise<GenerateRubricOutput> {
-  return generateRubricFlow(input);
+  try {
+    const result = await generateRubricFlow(input);
+    if (result?.criteria && result.criteria.length > 0) return result;
+    throw new Error('Empty rubric returned by AI');
+  } catch (err: any) {
+    console.warn('⚠️ AI Rubric Generator failed, using fallback:', err?.message || err);
+    return buildFallbackRubric(input);
+  }
 }

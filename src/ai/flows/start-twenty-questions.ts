@@ -64,8 +64,45 @@ const startTwentyQuestionsFlow = ai.defineFlow(
   }
 );
 
+const TWENTY_QUESTIONS_FALLBACKS: Record<
+  StartTwentyQuestionsInput['difficulty'],
+  StartTwentyQuestionsOutput[]
+> = {
+  easy: [
+    { secretObject: 'banana', initialClue: 'I am a sweet yellow fruit.' },
+    { secretObject: 'chair', initialClue: 'I am a piece of furniture you sit on.' },
+    { secretObject: 'cat', initialClue: 'I am a small furry pet.' },
+  ],
+  medium: [
+    { secretObject: 'bicycle', initialClue: 'I am a two-wheeled vehicle powered by pedals.' },
+    { secretObject: 'penguin', initialClue: 'I am a flightless bird that loves cold water.' },
+    { secretObject: 'stapler', initialClue: 'I am an office tool used to fasten papers together.' },
+  ],
+  hard: [
+    { secretObject: 'compass', initialClue: 'I am a navigation instrument used to find direction.' },
+    { secretObject: 'chameleon', initialClue: 'I am a reptile famous for changing my skin color.' },
+    { secretObject: 'metronome', initialClue: 'I am a device musicians use to keep a steady tempo.' },
+  ],
+};
+
+function getStartTwentyQuestionsFallback(
+  input: StartTwentyQuestionsInput
+): StartTwentyQuestionsOutput {
+  const pool = TWENTY_QUESTIONS_FALLBACKS[input.difficulty] ?? TWENTY_QUESTIONS_FALLBACKS.easy;
+  const used = new Set((input.usedObjects ?? []).map((obj) => obj.trim().toLowerCase()));
+  const available = pool.filter((item) => !used.has(item.secretObject.toLowerCase()));
+  return available[0] ?? pool[0];
+}
+
 export async function startTwentyQuestions(
   input: StartTwentyQuestionsInput
 ): Promise<StartTwentyQuestionsOutput> {
-  return startTwentyQuestionsFlow(input);
+  try {
+    const res = await startTwentyQuestionsFlow(input);
+    if (res) return res;
+    throw new Error('Empty response from startTwentyQuestionsFlow');
+  } catch (err) {
+    console.warn('startTwentyQuestions fallback triggered:', err);
+    return getStartTwentyQuestionsFallback(input);
+  }
 }

@@ -105,6 +105,12 @@ export default function ExamModePage() {
       
       saveUsedQuestionsForTopic(setup.topic, result.questions);
       setExamData(result);
+      if (result.source && result.source !== 'AI') {
+        toast({
+          title: 'Fallback Source Active',
+          description: `Exam generated using ${result.source} because AI was unavailable.`,
+        });
+      }
       setCurrentQuestionIndex(0);
       setExamState('taking');
       setIsEditing(false);

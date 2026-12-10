@@ -55,8 +55,49 @@ const generateDictationSentenceFlow = ai.defineFlow(
   }
 );
 
+const DICTATION_FALLBACKS: Record<
+  GenerateDictationSentenceInput['difficulty'],
+  string[]
+> = {
+  beginner: [
+    'The brown dog sleeps near the window.',
+    'She drinks warm tea every morning.',
+    'Two birds are singing in the garden.',
+    'We walk to the park after lunch.',
+  ],
+  intermediate: [
+    'The students finished their science project before the afternoon bell rang.',
+    'Whenever it rains on Saturday, my family plays board games together.',
+    'He carefully packed his camera and notebook for the weekend trip.',
+    'A friendly baker gave us fresh bread from the early morning oven.',
+  ],
+  advanced: [
+    'Although the mountain trail was steep and rocky, the breathtaking view rewarded every step.',
+    'Scientists recently discovered an ancient riverbed buried beneath layers of desert sand.',
+    'By collaborating across different time zones, the engineering team completed the prototype ahead of schedule.',
+    'Clear communication during unexpected delays helps travelers stay calm and adapt their plans.',
+  ],
+};
+
+function getDictationFallback(
+  input: GenerateDictationSentenceInput
+): GenerateDictationSentenceOutput {
+  const pool = DICTATION_FALLBACKS[input.difficulty] ?? DICTATION_FALLBACKS.beginner;
+  const used = new Set((input.usedSentences ?? []).map((s) => s.trim().toLowerCase()));
+  const unused = pool.filter((s) => !used.has(s.toLowerCase()));
+  const candidates = unused.length > 0 ? unused : pool;
+  return { sentence: candidates[Math.floor(Math.random() * candidates.length)] };
+}
+
 export async function generateDictationSentence(
   input: GenerateDictationSentenceInput
 ): Promise<GenerateDictationSentenceOutput> {
-  return generateDictationSentenceFlow(input);
+  try {
+    const res = await generateDictationSentenceFlow(input);
+    if (res) return res;
+    throw new Error('Empty');
+  } catch (err) {
+    console.warn('generateDictationSentence fallback:', err);
+    return getDictationFallback(input);
+  }
 }

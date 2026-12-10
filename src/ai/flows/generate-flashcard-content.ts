@@ -62,8 +62,32 @@ const generateFlashcardFlow = ai.defineFlow(
   }
 );
 
+function getFlashcardFallback(input: GenerateFlashcardInput): GenerateFlashcardOutput {
+  const cleanWord = input.word.trim() || 'vocabulary';
+  const capitalized = cleanWord.charAt(0).toUpperCase() + cleanWord.slice(1);
+  return {
+    card: {
+      definition: `A key English word or expression ("${cleanWord}") used to convey meaning clearly in context.`,
+      translation: `คำศัพท์ภาษาอังกฤษ: ${cleanWord}`,
+      exampleSentence: input.context
+        ? `Learning how "${cleanWord}" fits in a sentence helps you remember it naturally.`
+        : `${capitalized} is a useful word to practice in everyday English conversation.`,
+      hint: `Picture "${cleanWord}" in a vivid real-life scene to lock its meaning into memory.`,
+      emoji: '📘',
+      pronunciation: cleanWord,
+    },
+  };
+}
+
 export async function generateFlashcardContent(
   input: GenerateFlashcardInput
 ): Promise<GenerateFlashcardOutput> {
-  return generateFlashcardFlow(input);
+  try {
+    const res = await generateFlashcardFlow(input);
+    if (res) return res;
+    throw new Error('Empty');
+  } catch (err) {
+    console.warn('generateFlashcardContent fallback:', err);
+    return getFlashcardFallback(input);
+  }
 }

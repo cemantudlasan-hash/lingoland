@@ -3,6 +3,7 @@
 
 import { ai } from '@/ai/genkit';
 import { GenerateLessonPlanInputSchema, GenerateLessonPlanOutputSchema, type GenerateLessonPlanInput, type GenerateLessonPlanOutput } from '@/ai/flows/schemas/lesson-plan-schema';
+import { buildFallbackLessonPlan } from '@/lib/web-fallback';
 
 
 const prompt = ai.definePrompt({
@@ -44,6 +45,13 @@ const generateLessonPlanFlow = ai.defineFlow(
 export async function generateLessonPlan(
   input: GenerateLessonPlanInput
 ): Promise<GenerateLessonPlanOutput> {
-  return generateLessonPlanFlow(input);
+  try {
+    const result = await generateLessonPlanFlow(input);
+    if (result?.title) return result;
+    throw new Error('Empty lesson plan returned by AI');
+  } catch (err: any) {
+    console.warn('⚠️ AI Lesson Plan Generator failed, using fallback:', err?.message || err);
+    return await buildFallbackLessonPlan(input);
+  }
 }
 

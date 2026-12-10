@@ -65,8 +65,47 @@ const generateCharadesPromptFlow = ai.defineFlow(
   }
 );
 
+const CHARADES_FALLBACKS: Record<
+  GenerateCharadesPromptInput['difficulty'],
+  GenerateCharadesPromptOutput[]
+> = {
+  beginner: [
+    { prompt: 'brushing your teeth', category: 'Action' },
+    { prompt: 'penguin', category: 'Animal' },
+    { prompt: 'eating spaghetti', category: 'Food' },
+    { prompt: 'riding a bicycle', category: 'Action' },
+  ],
+  intermediate: [
+    { prompt: 'mowing the lawn', category: 'Action' },
+    { prompt: 'baking a birthday cake', category: 'Action' },
+    { prompt: 'walking a stubborn dog', category: 'Action' },
+    { prompt: 'The Lion King', category: 'Movie Title' },
+  ],
+  advanced: [
+    { prompt: 'walking on thin ice', category: 'Idiom' },
+    { prompt: 'missing the last train', category: 'Action' },
+    { prompt: 'finding a needle in a haystack', category: 'Idiom' },
+    { prompt: 'assembling flat-pack furniture', category: 'Action' },
+  ],
+};
+
+function getCharadesFallback(input: GenerateCharadesPromptInput): GenerateCharadesPromptOutput {
+  const pool = CHARADES_FALLBACKS[input.difficulty] ?? CHARADES_FALLBACKS.beginner;
+  const used = new Set((input.usedPrompts ?? []).map((p) => p.trim().toLowerCase()));
+  const unused = pool.filter((item) => !used.has(item.prompt.toLowerCase()));
+  const candidates = unused.length > 0 ? unused : pool;
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
 export async function generateCharadesPrompt(
   input: GenerateCharadesPromptInput
 ): Promise<GenerateCharadesPromptOutput> {
-  return generateCharadesPromptFlow(input);
+  try {
+    const res = await generateCharadesPromptFlow(input);
+    if (res) return res;
+    throw new Error('Empty');
+  } catch (err) {
+    console.warn('generateCharadesPrompt fallback:', err);
+    return getCharadesFallback(input);
+  }
 }

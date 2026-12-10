@@ -45,8 +45,52 @@ const generateGrammarPairFlow = ai.defineFlow(
   }
 );
 
+const GRAMMAR_PAIR_FALLBACKS: GenerateGrammarPairOutput[] = [
+  {
+    item: 'go',
+    goodSentence: 'She goes to the library every Saturday morning.',
+    badSentence: 'She go to the library every Saturday morning.',
+    explanation: 'Third-person singular subjects ("she") require the "-es" verb form "goes" in the simple present tense.',
+  },
+  {
+    item: 'beautiful',
+    goodSentence: 'They walked through a beautiful garden in spring.',
+    badSentence: 'They walked through a beauty garden in spring.',
+    explanation: '"Beautiful" is an adjective needed to describe the noun "garden", whereas "beauty" is a noun.',
+  },
+  {
+    item: 'interested',
+    goodSentence: 'He is very interested in learning new languages.',
+    badSentence: 'He is very interested on learning new languages.',
+    explanation: 'The adjective "interested" is followed by the preposition "in", not "on".',
+  },
+  {
+    item: 'much',
+    goodSentence: 'We do not have much time before the train leaves.',
+    badSentence: 'We do not have many time before the train leaves.',
+    explanation: '"Time" is an uncountable noun here, so we use "much" instead of "many".',
+  },
+];
+
+function getGrammarPairFallback(
+  input: GenerateGrammarPairInput
+): GenerateGrammarPairOutput {
+  const used = new Set((input.usedItems ?? []).map((item) => item.trim().toLowerCase()));
+  const available = GRAMMAR_PAIR_FALLBACKS.filter(
+    (pair) => !used.has(pair.item.toLowerCase())
+  );
+  return available[0] ?? GRAMMAR_PAIR_FALLBACKS[0];
+}
+
 export async function generateGrammarPair(
   input: GenerateGrammarPairInput
 ): Promise<GenerateGrammarPairOutput> {
-  return generateGrammarPairFlow(input);
+  try {
+    const res = await generateGrammarPairFlow(input);
+    if (res) return res;
+    throw new Error('Empty response from generateGrammarPairFlow');
+  } catch (err) {
+    console.warn('generateGrammarPair fallback triggered:', err);
+    return getGrammarPairFallback(input);
+  }
 }

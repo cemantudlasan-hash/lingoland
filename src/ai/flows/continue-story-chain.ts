@@ -47,8 +47,52 @@ const continueStoryChainFlow = ai.defineFlow(
   }
 );
 
+const FALLBACK_SENTENCES: Record<string, string[]> = {
+  fantasy: [
+    'Suddenly, an ancient glowing rune appeared on the stone doorway ahead.',
+    'A tiny silver dragon landed softly on the branch and tilted its head.',
+    'The old compass spun wildly before pointing toward the hidden forest.',
+  ],
+  mystery: [
+    'Beneath the dusty floorboards, a faded envelope caught their attention.',
+    'The clock struck midnight just as a shadow slipped past the window.',
+    'A single muddy footprint near the bookcase changed everything they thought they knew.',
+  ],
+  'sci-fi': [
+    'Across the quiet starship bridge, an unknown signal began blinking on the radar.',
+    'The robotic assistant paused mid-sentence and pointed toward the distant moon.',
+    'A shimmering portal hummed to life at the center of the laboratory.',
+  ],
+  adventure: [
+    'Beyond the next ridge, a narrow suspension bridge stretched across the canyon.',
+    'With a deep breath, they stepped onto the trail and followed the rising smoke.',
+    'The map revealed a secret cove just a mile farther down the coast.',
+  ],
+  default: [
+    'Just then, an unexpected knock at the door interrupted the silence.',
+    'Looking closer, they noticed a small detail that nobody had seen before.',
+    'With a smile, they decided to take the next step and see what happened.',
+  ],
+};
+
+function getContinueStoryFallback(input: ContinueStoryChainInput): ContinueStoryChainOutput {
+  const key = input.genre.trim().toLowerCase();
+  const pool =
+    Object.entries(FALLBACK_SENTENCES).find(([k]) => k !== 'default' && key.includes(k))?.[1] ??
+    FALLBACK_SENTENCES.default;
+  const nextSentence = pool[Math.floor(Math.random() * pool.length)];
+  return { nextSentence };
+}
+
 export async function continueStoryChain(
   input: ContinueStoryChainInput
 ): Promise<ContinueStoryChainOutput> {
-  return continueStoryChainFlow(input);
+  try {
+    const res = await continueStoryChainFlow(input);
+    if (res) return res;
+    throw new Error('Empty');
+  } catch (err) {
+    console.warn('continueStoryChain fallback:', err);
+    return getContinueStoryFallback(input);
+  }
 }

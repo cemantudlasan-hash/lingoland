@@ -47,8 +47,39 @@ const generateTimeChallengeFlow = ai.defineFlow(
   }
 );
 
+const TIME_CHALLENGE_FALLBACKS: Record<
+  GenerateTimeChallengeInput['difficulty'],
+  GenerateTimeChallengeOutput
+> = {
+  beginner: {
+    scenario: 'A movie starts at 2:00 PM and lasts for 2 hours and 30 minutes. What time does the movie end?',
+    answer: '4:30 PM',
+    options: ['4:00 PM', '4:30 PM', '5:00 PM', '3:30 PM'],
+    explanation: 'Start at 2:00 PM. Add 2 hours to get 4:00 PM, then add 30 minutes to reach 4:30 PM.',
+  },
+  intermediate: {
+    scenario: 'A train departs at 10:45 AM and arrives at its destination at 1:15 PM. How long was the journey?',
+    answer: '2 hours 30 minutes',
+    options: ['2 hours 15 minutes', '2 hours 30 minutes', '2 hours 45 minutes', '3 hours 15 minutes'],
+    explanation: 'From 10:45 AM to 12:45 PM is 2 hours. Adding 30 minutes from 12:45 PM reaches 1:15 PM, for a total of 2 hours and 30 minutes.',
+  },
+  advanced: {
+    scenario: 'An overnight flight departs at 22:35 and lands at 06:20 the next morning. What is the total flight duration?',
+    answer: '7 hours 45 minutes',
+    options: ['7 hours 15 minutes', '7 hours 45 minutes', '8 hours 15 minutes', '8 hours 45 minutes'],
+    explanation: 'From 22:35 to 00:00 (midnight) is 1 hour 25 minutes. From 00:00 to 06:20 is 6 hours 20 minutes. Adding them together gives 7 hours 45 minutes.',
+  },
+};
+
 export async function generateTimeChallenge(
   input: GenerateTimeChallengeInput
 ): Promise<GenerateTimeChallengeOutput> {
-  return generateTimeChallengeFlow(input);
+  try {
+    const res = await generateTimeChallengeFlow(input);
+    if (res) return res;
+    throw new Error('Empty response from generateTimeChallengeFlow');
+  } catch (err) {
+    console.warn('generateTimeChallenge fallback triggered:', err);
+    return TIME_CHALLENGE_FALLBACKS[input.difficulty] ?? TIME_CHALLENGE_FALLBACKS.beginner;
+  }
 }

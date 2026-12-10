@@ -80,10 +80,93 @@ const generateStoryChapterFlow = ai.defineFlow(
   }
 );
 
+function getStoryChapterFallback(
+  input: GenerateStoryChapterInput
+): GenerateStoryChapterOutput {
+  const challengeSets: Record<
+    GenerateStoryChapterInput['difficulty'],
+    GenerateStoryChapterOutput['choices']
+  > = {
+    easy: [
+      {
+        label: 'Follow the glowing path',
+        description: 'Step onto the lantern-lit trail leading deeper into the unknown.',
+        challengeSentence: 'She like to explore the old forest.',
+        correctAnswer: 'She likes to explore the old forest.',
+      },
+      {
+        label: 'Inspect the ancient door',
+        description: 'Examine the carved symbols along the heavy stone archway.',
+        challengeSentence: 'He runned toward the castle gate.',
+        correctAnswer: 'He ran toward the castle gate.',
+      },
+      {
+        label: 'Call out to the guide',
+        description: 'Ask the mysterious traveler for advice before moving forward.',
+        challengeSentence: 'They has three map in their bag.',
+        correctAnswer: 'They have three maps in their bag.',
+      },
+    ],
+    medium: [
+      {
+        label: 'Follow the glowing path',
+        description: 'Step onto the lantern-lit trail leading deeper into the unknown.',
+        challengeSentence: 'I am looking forward to meet the guardian.',
+        correctAnswer: 'I am looking forward to meeting the guardian.',
+      },
+      {
+        label: 'Inspect the ancient door',
+        description: 'Examine the carved symbols along the heavy stone archway.',
+        challengeSentence: 'She is very good in solving riddles.',
+        correctAnswer: 'She is very good at solving riddles.',
+      },
+      {
+        label: 'Call out to the guide',
+        description: 'Ask the mysterious traveler for advice before moving forward.',
+        challengeSentence: 'Neither of the keys were inside the chest.',
+        correctAnswer: 'Neither of the keys was inside the chest.',
+      },
+    ],
+    hard: [
+      {
+        label: 'Follow the glowing path',
+        description: 'Step onto the lantern-lit trail leading deeper into the unknown.',
+        challengeSentence: 'Had I realized the danger, I would have stay behind.',
+        correctAnswer: 'Had I realized the danger, I would have stayed behind.',
+      },
+      {
+        label: 'Inspect the ancient door',
+        description: 'Examine the carved symbols along the heavy stone archway.',
+        challengeSentence: 'The traveler was accusated of taking the artifact.',
+        correctAnswer: 'The traveler was accused of taking the artifact.',
+      },
+      {
+        label: 'Call out to the guide',
+        description: 'Ask the mysterious traveler for advice before moving forward.',
+        challengeSentence: 'Seldom we have seen such a remarkable discovery.',
+        correctAnswer: 'Seldom have we seen such a remarkable discovery.',
+      },
+    ],
+  };
+
+  return {
+    chapterTitle: `Chapter ${input.chapterNumber}: The Crossroads of ${input.genre}`,
+    storyText: `In this ${input.genre.toLowerCase()} tale centered on "${input.theme}", the air grows quiet as you reach a turning point.${input.userChoice ? ` Having chosen to "${input.userChoice}", you notice a subtle shift in your surroundings.` : ''} Ahead of you, three distinct paths shimmer in the dim light, each promising a different clue to move closer to your goal. Choose your next move carefully and solve the language challenge to unlock the way forward.`,
+    choices: challengeSets[input.difficulty] ?? challengeSets.medium,
+  };
+}
+
 export async function generateStoryChapter(
   input: GenerateStoryChapterInput
 ): Promise<GenerateStoryChapterOutput> {
-  return generateStoryChapterFlow(input);
+  try {
+    const res = await generateStoryChapterFlow(input);
+    if (res) return res;
+    throw new Error('Empty response from generateStoryChapterFlow');
+  } catch (err) {
+    console.warn('generateStoryChapter fallback triggered:', err);
+    return getStoryChapterFallback(input);
+  }
 }
 
 
@@ -143,9 +226,52 @@ const generateReaderStoryFlow = ai.defineFlow(
   }
 );
 
+function getReaderStoryFallback(
+  input: GenerateReaderStoryInput
+): GenerateReaderStoryOutput {
+  const partPrefix = input.episodeNumber ? `Part ${input.episodeNumber}: ` : '';
+  return {
+    title: `${partPrefix}The ${input.genre} Chronicles`,
+    narrativeBlocks: [
+      `The afternoon light faded slowly as Maya stepped into the quiet courtyard, clutching a folded note about "${input.theme}".`,
+      'She had heard rumors about this place for months, yet seeing it in person felt entirely different.',
+      'A gentle breeze rustled the leaves overhead, carrying the faint sound of footsteps from somewhere nearby.',
+      'Curious and determined, Maya followed the cobblestone path toward an arched wooden door.',
+      'Beside the entrance stood a small lantern, its warm glow revealing carved initials on the stone wall.',
+      'She paused to catch her breath and noticed a brass key resting neatly on the windowsill.',
+      'With a steady hand, Maya turned the key in the lock and pushed the heavy door open.',
+      'Inside, a sunlit room filled with old books and maps waited patiently, marking the true beginning of her journey.',
+    ],
+    vocabulary: [
+      {
+        word: 'courtyard',
+        definition: 'An unroofed area that is completely or partially enclosed by walls or buildings.',
+        translation: 'ลานบ้าน / ลานกลางแจ้ง',
+      },
+      {
+        word: 'determined',
+        definition: 'Having made a firm decision and being resolved not to change it.',
+        translation: 'มุ่งมั่น / ตั้งใจจริง',
+      },
+      {
+        word: 'reveal',
+        definition: 'To make previously unknown or secret information known to others.',
+        translation: 'เปิดเผย / แสดงให้เห็น',
+      },
+    ],
+  };
+}
+
 export async function generateReaderStory(
   input: GenerateReaderStoryInput
 ): Promise<GenerateReaderStoryOutput> {
-  return generateReaderStoryFlow(input);
+  try {
+    const res = await generateReaderStoryFlow(input);
+    if (res) return res;
+    throw new Error('Empty response from generateReaderStoryFlow');
+  } catch (err) {
+    console.warn('generateReaderStory fallback triggered:', err);
+    return getReaderStoryFallback(input);
+  }
 }
 

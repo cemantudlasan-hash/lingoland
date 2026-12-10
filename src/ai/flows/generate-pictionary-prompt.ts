@@ -58,8 +58,47 @@ const generatePictionaryPromptFlow = ai.defineFlow(
   }
 );
 
+const PICTIONARY_FALLBACKS: Record<GeneratePictionaryPromptInput['difficulty'], GeneratePictionaryPromptOutput[]> = {
+  beginner: [
+    { prompt: 'bicycle', category: 'Object' },
+    { prompt: 'elephant', category: 'Animal' },
+    { prompt: 'rainbow', category: 'Nature' },
+    { prompt: 'pizza', category: 'Food' },
+    { prompt: 'lighthouse', category: 'Place' },
+  ],
+  intermediate: [
+    { prompt: 'reading a book', category: 'Action' },
+    { prompt: 'camping in the woods', category: 'Activity' },
+    { prompt: 'supermarket', category: 'Place' },
+    { prompt: 'astronaut', category: 'Profession' },
+    { prompt: 'roller coaster', category: 'Entertainment' },
+  ],
+  advanced: [
+    { prompt: 'time is flying', category: 'Idiom' },
+    { prompt: 'a bright idea', category: 'Concept' },
+    { prompt: 'walking on thin ice', category: 'Idiom' },
+    { prompt: 'gravity', category: 'Science' },
+    { prompt: 'teamwork', category: 'Concept' },
+  ],
+};
+
+function getPictionaryFallback(input: GeneratePictionaryPromptInput): GeneratePictionaryPromptOutput {
+  const used = new Set((input.usedPrompts ?? []).map(p => p.toLowerCase()));
+  const pool = PICTIONARY_FALLBACKS[input.difficulty] ?? PICTIONARY_FALLBACKS.beginner;
+  const available = pool.filter(item => !used.has(item.prompt.toLowerCase()));
+  const candidates = available.length > 0 ? available : pool;
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
 export async function generatePictionaryPrompt(
   input: GeneratePictionaryPromptInput
 ): Promise<GeneratePictionaryPromptOutput> {
-  return generatePictionaryPromptFlow(input);
+  try {
+    const res = await generatePictionaryPromptFlow(input);
+    if (res && res.prompt) return res;
+    throw new Error('Empty response from generatePictionaryPromptFlow');
+  } catch (err) {
+    console.warn('generatePictionaryPrompt failed, using fallback:', err);
+    return getPictionaryFallback(input);
+  }
 }

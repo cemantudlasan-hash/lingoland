@@ -57,8 +57,40 @@ const generateSpinQuestionFlow = ai.defineFlow(
 );
 
 
+const SPIN_QUESTION_FALLBACKS = [
+  { question: 'She is going to ___ a book tomorrow.', answer: 'read' },
+  { question: 'They are going to ___ soccer in the park.', answer: 'play' },
+  { question: 'I am going to ___ dinner for my family tonight.', answer: 'cook' },
+  { question: 'He is going to ___ his grandparents this weekend.', answer: 'visit' },
+  { question: 'We are going to ___ a movie after school.', answer: 'watch' },
+  { question: 'You are going to ___ a letter to your friend.', answer: 'write' },
+  { question: 'The students are going to ___ for the English test.', answer: 'study' },
+  { question: 'My sister is going to ___ a new bicycle next month.', answer: 'buy' },
+  { question: 'We are going to ___ early for the airport.', answer: 'leave' },
+  { question: 'He is going to ___ a song at the school concert.', answer: 'sing' },
+];
+
+function getSpinQuestionFallback(
+  input: GenerateSpinQuestionInput
+): GenerateSpinQuestionOutput {
+  const used = new Set((input.usedQuestions ?? []).map((q) => q.trim().toLowerCase()));
+  const available = SPIN_QUESTION_FALLBACKS.filter(
+    (item) => !used.has(item.question.trim().toLowerCase())
+  );
+  const source = available.length > 0 ? available : SPIN_QUESTION_FALLBACKS;
+  const questions = Array.from({ length: input.count }, (_, idx) => source[idx % source.length]);
+  return { questions };
+}
+
 export async function generateSpinQuestion(
   input: GenerateSpinQuestionInput
 ): Promise<GenerateSpinQuestionOutput> {
-  return generateSpinQuestionFlow(input);
+  try {
+    const res = await generateSpinQuestionFlow(input);
+    if (res) return res;
+    throw new Error('Empty response from generateSpinQuestionFlow');
+  } catch (err) {
+    console.warn('generateSpinQuestion fallback triggered:', err);
+    return getSpinQuestionFallback(input);
+  }
 }

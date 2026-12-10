@@ -8,6 +8,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
+import { buildFallbackPresentation } from '@/lib/web-fallback';
 
 const SlideSchema = z.object({
   title: z.string().describe('The title of the slide in the requested language (English or Thai).'),
@@ -105,5 +106,14 @@ const generatePresentationFlow = ai.defineFlow(
 );
 
 export async function generatePresentation(input: GeneratePresentationInput): Promise<GeneratePresentationOutput> {
-  return generatePresentationFlow(input);
+  try {
+    const result = await generatePresentationFlow(input);
+    if (result?.slides && result.slides.length > 0) {
+      return result;
+    }
+    throw new Error('Empty presentation returned by AI');
+  } catch (err: any) {
+    console.warn('⚠️ AI Presentation Generator failed, activating Google & Pinterest fallback:', err?.message || err);
+    return await buildFallbackPresentation(input);
+  }
 }

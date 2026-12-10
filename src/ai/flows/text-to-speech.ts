@@ -45,7 +45,14 @@ async function toWav(
 }
 
 export async function textToSpeech(text: string): Promise<TextToSpeechOutput> {
-  return textToSpeechFlow(text);
+  try {
+    const res = await textToSpeechFlow(text);
+    if (res) return res;
+    throw new Error('Empty response from textToSpeechFlow');
+  } catch (err) {
+    console.warn('textToSpeech fallback triggered:', err);
+    return { audio: '' };
+  }
 }
 
 const textToSpeechFlow = ai.defineFlow(

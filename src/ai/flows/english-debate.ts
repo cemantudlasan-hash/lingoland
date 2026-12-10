@@ -8,6 +8,7 @@
  */
 
 import { ai } from '@/ai/genkit';
+import { buildFallbackDebateSetup } from '@/lib/web-fallback';
 import {
   DebateSetupInputSchema,
   DebateSetupOutputSchema,
@@ -144,7 +145,14 @@ const evaluateDebateClosingFlow = ai.defineFlow(
 export async function calibrateAndStartDebate(
   input: DebateSetupInput
 ): Promise<DebateSetupOutput> {
-  return calibrateAndStartDebateFlow(input);
+  try {
+    const result = await calibrateAndStartDebateFlow(input);
+    if (result?.topic) return result;
+    throw new Error('Empty debate setup returned by AI');
+  } catch (err: any) {
+    console.warn('⚠️ AI Debate Calibration failed, using fallback:', err?.message || err);
+    return buildFallbackDebateSetup(input);
+  }
 }
 
 export async function runDebateRound(

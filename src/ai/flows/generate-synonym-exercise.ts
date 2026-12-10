@@ -60,8 +60,96 @@ const generateSynonymExerciseFlow = ai.defineFlow(
 );
 
 
+const SYNONYM_FALLBACKS: Record<
+  GenerateSynonymExerciseInput['difficulty'],
+  GenerateSynonymExerciseOutput[]
+> = {
+  beginner: [
+    {
+      word: 'happy',
+      correctSynonym: 'joyful',
+      options: ['joyful', 'angry', 'sleepy', 'cold'],
+    },
+    {
+      word: 'fast',
+      correctSynonym: 'quick',
+      options: ['heavy', 'quick', 'quiet', 'tall'],
+    },
+    {
+      word: 'big',
+      correctSynonym: 'large',
+      options: ['tiny', 'dark', 'large', 'soft'],
+    },
+    {
+      word: 'start',
+      correctSynonym: 'begin',
+      options: ['finish', 'sleep', 'break', 'begin'],
+    },
+  ],
+  intermediate: [
+    {
+      word: 'brave',
+      correctSynonym: 'courageous',
+      options: ['courageous', 'timid', 'careless', 'nervous'],
+    },
+    {
+      word: 'ancient',
+      correctSynonym: 'old',
+      options: ['modern', 'old', 'fragile', 'bright'],
+    },
+    {
+      word: 'assist',
+      correctSynonym: 'help',
+      options: ['ignore', 'delay', 'help', 'refuse'],
+    },
+    {
+      word: 'wealthy',
+      correctSynonym: 'rich',
+      options: ['poor', 'generous', 'hungry', 'rich'],
+    },
+  ],
+  advanced: [
+    {
+      word: 'ubiquitous',
+      correctSynonym: 'omnipresent',
+      options: ['omnipresent', 'scarce', 'temporary', 'obscure'],
+    },
+    {
+      word: 'ephemeral',
+      correctSynonym: 'fleeting',
+      options: ['permanent', 'fleeting', 'rigid', 'abundant'],
+    },
+    {
+      word: 'meticulous',
+      correctSynonym: 'thorough',
+      options: ['hasty', 'indifferent', 'thorough', 'reckless'],
+    },
+    {
+      word: 'resilient',
+      correctSynonym: 'adaptable',
+      options: ['fragile', 'stubborn', 'apathetic', 'adaptable'],
+    },
+  ],
+};
+
+function getSynonymFallback(
+  input: GenerateSynonymExerciseInput
+): GenerateSynonymExerciseOutput {
+  const pool = SYNONYM_FALLBACKS[input.difficulty] ?? SYNONYM_FALLBACKS.beginner;
+  const used = new Set((input.usedWords ?? []).map((w) => w.trim().toLowerCase()));
+  const available = pool.filter((item) => !used.has(item.word.toLowerCase()));
+  return available[0] ?? pool[0];
+}
+
 export async function generateSynonymExercise(
   input: GenerateSynonymExerciseInput
 ): Promise<GenerateSynonymExerciseOutput> {
-  return generateSynonymExerciseFlow(input);
+  try {
+    const res = await generateSynonymExerciseFlow(input);
+    if (res) return res;
+    throw new Error('Empty response from generateSynonymExerciseFlow');
+  } catch (err) {
+    console.warn('generateSynonymExercise fallback triggered:', err);
+    return getSynonymFallback(input);
+  }
 }

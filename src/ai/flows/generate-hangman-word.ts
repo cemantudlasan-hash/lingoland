@@ -65,8 +65,47 @@ const generateHangmanWordFlow = ai.defineFlow(
   }
 );
 
+const HANGMAN_FALLBACKS: Record<GenerateHangmanWordInput['difficulty'], GenerateHangmanWordOutput[]> = {
+  beginner: [
+    { word: 'apple', hint: 'A sweet red or green fruit that grows on trees.' },
+    { word: 'tiger', hint: 'A large wild cat with orange fur and black stripes.' },
+    { word: 'river', hint: 'A long, flowing body of fresh water.' },
+    { word: 'chair', hint: 'A piece of furniture you sit on.' },
+    { word: 'cloud', hint: 'A white or gray mass floating high in the sky.' },
+  ],
+  intermediate: [
+    { word: 'journey', hint: 'A long trip from one place to another.' },
+    { word: 'lantern', hint: 'A portable lamp with a protective glass case.' },
+    { word: 'compass', hint: 'A tool used to find north, south, east, and west.' },
+    { word: 'blanket', hint: 'A warm cloth cover used on a bed.' },
+    { word: 'harvest', hint: 'The season when ripe crops are gathered from fields.' },
+  ],
+  advanced: [
+    { word: 'labyrinth', hint: 'A complicated network of winding paths or a maze.' },
+    { word: 'resilience', hint: 'The ability to recover quickly from difficulties.' },
+    { word: 'ephemeral', hint: 'Lasting for only a very short period of time.' },
+    { word: 'silhouette', hint: 'The dark shape and outline of someone or something against a bright background.' },
+    { word: 'astronomer', hint: 'A scientist who studies stars, planets, and space.' },
+  ],
+};
+
+function getHangmanFallback(input: GenerateHangmanWordInput): GenerateHangmanWordOutput {
+  const used = new Set((input.usedWords ?? []).map(w => w.toLowerCase()));
+  const pool = HANGMAN_FALLBACKS[input.difficulty] ?? HANGMAN_FALLBACKS.beginner;
+  const available = pool.filter(item => !used.has(item.word.toLowerCase()));
+  const candidates = available.length > 0 ? available : pool;
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
 export async function generateHangmanWord(
   input: GenerateHangmanWordInput
 ): Promise<GenerateHangmanWordOutput> {
-  return generateHangmanWordFlow(input);
+  try {
+    const res = await generateHangmanWordFlow(input);
+    if (res && res.word) return res;
+    throw new Error('Empty response from generateHangmanWordFlow');
+  } catch (err) {
+    console.warn('generateHangmanWord failed, using fallback:', err);
+    return getHangmanFallback(input);
+  }
 }

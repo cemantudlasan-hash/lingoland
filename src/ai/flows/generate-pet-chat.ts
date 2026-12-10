@@ -84,8 +84,67 @@ const generatePetChatFlow = ai.defineFlow(
   }
 );
 
+function getPetChatFallback(input: GeneratePetChatInput): GeneratePetChatOutput {
+  const name = input.userName || 'Friend';
+  const pet = input.petName || 'Buddy';
+  const suggestedGames = ['Vocab Vortex', 'Synonym Sniper', 'The Daily Verse', 'Bio Hazard'];
+  const recentSet = new Set((input.recentGames ?? []).map(g => g.toLowerCase()));
+  const suggestedAction =
+    suggestedGames.find(g => !recentSet.has(g.toLowerCase())) ?? 'Vocab Vortex';
+
+  if (input.energy < 30) {
+    return {
+      message: `*Yawns softly* Hi ${name}, ${pet} here! My energy is running a little low today, so let's do a quick warm-up together to recharge our brains!`,
+      suggestedAction,
+    };
+  }
+
+  if (input.mood < 30) {
+    return {
+      message: `Hey ${name}, ${pet} missed hanging out with you! Play a quick round with me to boost my mood and earn some XP together.`,
+      suggestedAction,
+    };
+  }
+
+  switch (input.personality) {
+    case 'scholar':
+      return {
+        message: `Greetings, Fellow Scholar ${name}! ${pet} is ready to expand our lexicon today—every new word we master sharpens the mind.`,
+        suggestedAction,
+      };
+    case 'zen':
+      return {
+        message: `Peace to you, Mindful Friend ${name}. ${pet} senses steady progress in your journey; take a calm breath and enjoy your next challenge.`,
+        suggestedAction,
+      };
+    case 'trickster':
+      return {
+        message: `Hey Partner in Crime ${name}! ${pet} bets you can't beat your high score today—care to prove me wrong?`,
+        suggestedAction,
+      };
+    case 'cyberpunk':
+      return {
+        message: `Neural link online, Operator ${name}. ${pet} reports optimal cognitive bandwidth—let's upgrade your language matrix!`,
+        suggestedAction,
+      };
+    case 'cheerleader':
+    default:
+      return {
+        message: `Go, Superstar ${name}! ${pet} is cheering you on at level ${input.level}—let's jump into ${suggestedAction} and keep the streak alive!`,
+        suggestedAction,
+      };
+  }
+}
+
 export async function generatePetChatResponse(
   input: GeneratePetChatInput
 ): Promise<GeneratePetChatOutput> {
-  return generatePetChatFlow(input);
+  try {
+    const res = await generatePetChatFlow(input);
+    if (res && res.message) return res;
+    throw new Error('Empty response from generatePetChatFlow');
+  } catch (err) {
+    console.warn('generatePetChatResponse failed, using fallback:', err);
+    return getPetChatFallback(input);
+  }
 }

@@ -58,8 +58,46 @@ const generateTabooCardFlow = ai.defineFlow(
   }
 );
 
+const TABOO_FALLBACKS: Record<
+  GenerateTabooCardInput['difficulty'],
+  GenerateTabooCardOutput[]
+> = {
+  beginner: [
+    { guessWord: 'apple', tabooWords: ['red', 'fruit', 'eat', 'pie', 'tree'] },
+    { guessWord: 'bicycle', tabooWords: ['wheel', 'ride', 'pedal', 'helmet', 'road'] },
+    { guessWord: 'library', tabooWords: ['book', 'read', 'quiet', 'shelf', 'borrow'] },
+    { guessWord: 'umbrella', tabooWords: ['rain', 'wet', 'sky', 'open', 'water'] },
+  ],
+  intermediate: [
+    { guessWord: 'celebrate', tabooWords: ['party', 'happy', 'event', 'birthday', 'cake'] },
+    { guessWord: 'adventure', tabooWords: ['travel', 'journey', 'exciting', 'explore', 'trip'] },
+    { guessWord: 'telescope', tabooWords: ['stars', 'space', 'moon', 'look', 'night'] },
+    { guessWord: 'photograph', tabooWords: ['camera', 'picture', 'smile', 'lens', 'memory'] },
+  ],
+  advanced: [
+    { guessWord: 'curiosity', tabooWords: ['question', 'ask', 'wonder', 'explore', 'learn'] },
+    { guessWord: 'nostalgia', tabooWords: ['past', 'memory', 'miss', 'childhood', 'old'] },
+    { guessWord: 'compromise', tabooWords: ['agree', 'middle', 'argument', 'both', 'solution'] },
+    { guessWord: 'resilience', tabooWords: ['strong', 'recover', 'difficult', 'bounce', 'overcome'] },
+  ],
+};
+
+function getTabooCardFallback(input: GenerateTabooCardInput): GenerateTabooCardOutput {
+  const pool = TABOO_FALLBACKS[input.difficulty] ?? TABOO_FALLBACKS.beginner;
+  const used = new Set((input.usedWords ?? []).map((w) => w.trim().toLowerCase()));
+  const available = pool.filter((item) => !used.has(item.guessWord.toLowerCase()));
+  return available[0] ?? pool[0];
+}
+
 export async function generateTabooCard(
   input: GenerateTabooCardInput
 ): Promise<GenerateTabooCardOutput> {
-  return generateTabooCardFlow(input);
+  try {
+    const res = await generateTabooCardFlow(input);
+    if (res) return res;
+    throw new Error('Empty response from generateTabooCardFlow');
+  } catch (err) {
+    console.warn('generateTabooCard fallback triggered:', err);
+    return getTabooCardFallback(input);
+  }
 }

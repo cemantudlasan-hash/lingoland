@@ -88,5 +88,21 @@ const scanWorksheetFlow = ai.defineFlow({
 });
 
 export async function scanWorksheet(input: ScanWorksheetInput): Promise<ScanWorksheetOutput> {
-  return scanWorksheetFlow(input);
+  try {
+    const res = await scanWorksheetFlow(input);
+    if (res) return res;
+    throw new Error('Empty response from scanWorksheetFlow');
+  } catch (err) {
+    console.warn('scanWorksheet fallback triggered:', err);
+    return {
+      score: {
+        correctCount: 0,
+        totalCount: 0,
+        percentage: 0,
+      },
+      questions: [],
+      generalFeedback:
+        'AI vision grading is temporarily offline. Please try again later or review and grade this worksheet manually.',
+    };
+  }
 }

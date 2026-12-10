@@ -67,5 +67,23 @@ const guessTwentyQuestionsFlow = ai.defineFlow(
 export async function guessTwentyQuestions(
   input: GuessTwentyQuestionsInput
 ): Promise<GuessTwentyQuestionsOutput> {
-  return guessTwentyQuestionsFlow(input);
+  try {
+    const res = await guessTwentyQuestionsFlow(input);
+    if (res) return res;
+    throw new Error('Empty response from guessTwentyQuestionsFlow');
+  } catch (err) {
+    console.warn('guessTwentyQuestions fallback triggered:', err);
+    const q = input.userQuestion.trim().toLowerCase();
+    const isYesNo = /^(is|are|does|do|can|could|has|have|was|were|will|would)\b/.test(q);
+    if (!isYesNo) {
+      return {
+        answer: "I don't know",
+        comment:
+          "AI host is offline right now, and I can only answer yes/no questions. Try starting with 'Is it...' or 'Does it...'.",
+      };
+    }
+    return {
+      answer: 'Maybe',
+    };
+  }
 }

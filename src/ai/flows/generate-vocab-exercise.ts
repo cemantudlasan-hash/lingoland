@@ -64,8 +64,56 @@ const generateVocabExerciseFlow = ai.defineFlow(
   }
 );
 
+const VOCAB_FALLBACKS: Record<
+  GenerateVocabExerciseInput['difficulty'],
+  Array<{ word: string; definition: string }>
+> = {
+  beginner: [
+    { word: 'cheerful', definition: 'Noticeably happy and optimistic.' },
+    { word: 'ancient', definition: 'Belonging to the very distant past.' },
+    { word: 'discover', definition: 'To find something for the first time.' },
+    { word: 'polite', definition: 'Showing good manners and respect for others.' },
+    { word: 'journey', definition: 'An act of traveling from one place to another.' },
+    { word: 'bright', definition: 'Giving out or reflecting a lot of light.' },
+  ],
+  intermediate: [
+    { word: 'adapt', definition: 'To adjust or change to suit new conditions.' },
+    { word: 'collaborate', definition: 'To work jointly with others on an activity.' },
+    { word: 'generous', definition: 'Willing to give or share more than is expected.' },
+    { word: 'obstacle', definition: 'A thing that blocks one’s way or prevents progress.' },
+    { word: 'reliable', definition: 'Consistently good in quality or performance; able to be trusted.' },
+    { word: 'vivid', definition: 'Producing powerful feelings or strong, clear images in the mind.' },
+  ],
+  advanced: [
+    { word: 'ephemeral', definition: 'Lasting for a very short time.' },
+    { word: 'pragmatic', definition: 'Dealing with things sensibly and realistically.' },
+    { word: 'eloquent', definition: 'Fluent or persuasive in speaking or writing.' },
+    { word: 'ambiguous', definition: 'Open to more than one interpretation; not having one obvious meaning.' },
+    { word: 'ubiquitous', definition: 'Present, appearing, or found everywhere.' },
+    { word: 'resilient', definition: 'Able to withstand or recover quickly from difficult conditions.' },
+  ],
+};
+
+function getVocabExerciseFallback(
+  input: GenerateVocabExerciseInput
+): GenerateVocabExerciseOutput {
+  const pool = VOCAB_FALLBACKS[input.difficulty] ?? VOCAB_FALLBACKS.beginner;
+  const used = new Set((input.usedWords ?? []).map((w) => w.trim().toLowerCase()));
+  const available = pool.filter((item) => !used.has(item.word.toLowerCase()));
+  const source = available.length > 0 ? available : pool;
+  const pairs = Array.from({ length: input.count }, (_, idx) => source[idx % source.length]);
+  return { pairs };
+}
+
 export async function generateVocabExercise(
   input: GenerateVocabExerciseInput
 ): Promise<GenerateVocabExerciseOutput> {
-  return generateVocabExerciseFlow(input);
+  try {
+    const res = await generateVocabExerciseFlow(input);
+    if (res) return res;
+    throw new Error('Empty response from generateVocabExerciseFlow');
+  } catch (err) {
+    console.warn('generateVocabExercise fallback triggered:', err);
+    return getVocabExerciseFallback(input);
+  }
 }

@@ -19,6 +19,8 @@ export const GenerateExamInputSchema = z.object({
 export const GenerateExamOutputSchema = z.object({
   title: z.string(),
   questions: z.array(ExamQuestionSchema),
+  source: z.string().optional(),
+  sourceUrls: z.array(z.string()).optional(),
 });
 
 export type ExamQuestion = z.infer<typeof ExamQuestionSchema>;

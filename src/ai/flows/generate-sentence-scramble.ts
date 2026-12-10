@@ -58,8 +58,55 @@ const generateSentenceScrambleFlow = ai.defineFlow(
   }
 );
 
+const SENTENCE_SCRAMBLE_FALLBACKS: Record<
+  GenerateSentenceScrambleInput['difficulty'],
+  string[]
+> = {
+  beginner: [
+    'The cat sleeps on the warm sofa.',
+    'She likes to read books every morning.',
+    'We walk to school together every day.',
+    'My friend has a bright blue bicycle.',
+  ],
+  intermediate: [
+    'Although it was raining, we decided to visit the museum.',
+    'She has been practicing the piano since she was seven.',
+    'The students finished their science project before the deadline.',
+    'If you study regularly, your English will improve quickly.',
+  ],
+  advanced: [
+    'Having completed the demanding research paper, she finally took a well-deserved break.',
+    'Not only did the orchestra perform brilliantly, but the acoustics also enhanced every note.',
+    'Regardless of the unexpected delays, the expedition reached the mountain summit safely.',
+    'Had we known about the traffic congestion earlier, we would have taken the train.',
+  ],
+};
+
+function getSentenceScrambleFallback(
+  input: GenerateSentenceScrambleInput
+): GenerateSentenceScrambleOutput {
+  const pool = SENTENCE_SCRAMBLE_FALLBACKS[input.difficulty] ?? SENTENCE_SCRAMBLE_FALLBACKS.beginner;
+  const used = new Set((input.usedSentences ?? []).map((s) => s.trim().toLowerCase()));
+  const available = pool.filter((s) => !used.has(s.trim().toLowerCase()));
+  const correctSentence = available[0] ?? pool[0];
+  const words = correctSentence.split(/\s+/);
+  // Rotate/interleave deterministically so the scrambled order differs from the original
+  const scrambledSentence =
+    words.length > 1
+      ? [...words.slice(Math.ceil(words.length / 2)), ...words.slice(0, Math.ceil(words.length / 2))].reverse()
+      : words;
+  return { scrambledSentence, correctSentence };
+}
+
 export async function generateSentenceScramble(
   input: GenerateSentenceScrambleInput
 ): Promise<GenerateSentenceScrambleOutput> {
-  return generateSentenceScrambleFlow(input);
+  try {
+    const res = await generateSentenceScrambleFlow(input);
+    if (res) return res;
+    throw new Error('Empty response from generateSentenceScrambleFlow');
+  } catch (err) {
+    console.warn('generateSentenceScramble fallback triggered:', err);
+    return getSentenceScrambleFallback(input);
+  }
 }

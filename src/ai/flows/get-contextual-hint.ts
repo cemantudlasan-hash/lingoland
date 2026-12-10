@@ -9,6 +9,7 @@
 
 import {ai} from '@/ai/genkit';
 import { z } from 'zod';
+import { buildFallbackHint } from '@/lib/web-fallback';
 
 const GetContextualHintInputSchema = z.object({
   exerciseText: z
@@ -31,7 +32,14 @@ export type GetContextualHintOutput = z.infer<typeof GetContextualHintOutputSche
 
 
 export async function getContextualHint(input: GetContextualHintInput): Promise<GetContextualHintOutput> {
-  return getContextualHintFlow(input);
+  try {
+    const result = await getContextualHintFlow(input);
+    if (result?.hint) return result;
+    throw new Error('Empty hint returned by AI');
+  } catch (err: any) {
+    console.warn('⚠️ AI Contextual Hint failed, using grammar fallback:', err?.message || err);
+    return buildFallbackHint(input);
+  }
 }
 
 const prompt = ai.definePrompt({

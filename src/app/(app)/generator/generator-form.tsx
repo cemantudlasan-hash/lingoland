@@ -71,6 +71,12 @@ export function GeneratorForm() {
       const result = await generateEslExercise(values);
       if (result.exercise) {
         setExercise(result.exercise);
+        if (result.source && result.source !== 'AI') {
+          toast({
+            title: "Fallback Source Active",
+            description: `Generated using ${result.source} because AI was unavailable.`,
+          });
+        }
         if (typeof window !== 'undefined') window.dispatchEvent(new Event('ai_usage_increment'));
         if (firestore) {
           logAnalyticsEvent(firestore, user?.uid || 'guest', {
