@@ -118,10 +118,11 @@ export function MysteryBox({ slug, onToggleFullscreen }: { slug: string; onToggl
         topics,
         difficulty: 'easy',
         count: BOX_COUNT,
+        usedQuestions,
       });
 
       const currentUsedQuestions = newBoxesData.map((item) => item.question);
-      setUsedQuestions(currentUsedQuestions);
+      setUsedQuestions((prev) => Array.from(new Set([...prev, ...currentUsedQuestions])).slice(-120));
 
       const shuffledPoints = shuffleArray([...boxPointValues]);
 
@@ -235,7 +236,6 @@ export function MysteryBox({ slug, onToggleFullscreen }: { slug: string; onToggl
 
   const resetGame = () => {
     setGameState('setup');
-    setUsedQuestions([]);
     setTeams([
       { name: 'Team 1', score: 0 },
       { name: 'Team 2', score: 0 },
@@ -363,7 +363,7 @@ export function MysteryBox({ slug, onToggleFullscreen }: { slug: string; onToggl
             </Card>
             <Button onClick={handleStartGame} size="lg" disabled={isGenerating} className={cn("bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-black shadow-xl", isFullscreen && "h-20 px-16 text-3xl rounded-3xl")}>
               {isGenerating ? <Loader2 className="mr-2 animate-spin" /> : <Repeat className="mr-2" />}
-              Start New Mission
+              New Session (Fresh Questions)
             </Button>
           </div>
         );
@@ -455,9 +455,14 @@ export function MysteryBox({ slug, onToggleFullscreen }: { slug: string; onToggl
             gameState !== 'loading' &&
             gameState !== 'instructions' &&
             gameState !== 'idle' && (
-              <Button variant="secondary" onClick={resetGame} size={isFullscreen ? "lg" : "default"} className={cn("w-full sm:w-auto cursor-pointer", isFullscreen && "h-12 sm:h-16 text-xl font-bold rounded-2xl")}>
-                Reset Session
-              </Button>
+              <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                <Button variant="default" onClick={handleStartGame} disabled={isGenerating} size={isFullscreen ? "lg" : "default"} className={cn("w-full sm:w-auto cursor-pointer bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-bold", isFullscreen && "h-12 sm:h-16 text-xl font-bold rounded-2xl")}>
+                  <Repeat className="mr-2 h-4 w-4" /> New Session
+                </Button>
+                <Button variant="secondary" onClick={resetGame} size={isFullscreen ? "lg" : "default"} className={cn("w-full sm:w-auto cursor-pointer", isFullscreen && "h-12 sm:h-16 text-xl font-bold rounded-2xl")}>
+                  Reset Session
+                </Button>
+              </div>
             )}
         </CardFooter>
       </Card>

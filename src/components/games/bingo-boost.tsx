@@ -158,10 +158,17 @@ export function BingoBoost({ slug, onToggleFullscreen }: { slug: string; onToggl
         count: GAMEPLAY_WORD_POOL_SIZE,
         usedWords: seenWords,
       });
-      const allPairs = result.pairs;
+      // Deduplicate by word (case-insensitive) so every cell on the 5x5 card is unique
+      const seenSet = new Set<string>();
+      const allPairs = (result.pairs || []).filter((p) => {
+        const key = p.word.trim().toLowerCase();
+        if (!key || seenSet.has(key)) return false;
+        seenSet.add(key);
+        return true;
+      });
 
-      if (!allPairs || allPairs.length < 24) {
-        throw new Error("Insufficient vocab words returned by AI");
+      if (allPairs.length < 24) {
+        throw new Error("Insufficient unique vocab words returned");
       }
 
       if (typeof window !== 'undefined') {
@@ -721,7 +728,7 @@ export function BingoBoost({ slug, onToggleFullscreen }: { slug: string; onToggl
                   Ready for a premium game of interactive vocabulary Bingo? Re-engineered with modern review sheets, dynamic word banks, and custom reward states.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full justify-center">
-                    <Button onClick={() => setGameState('instructions')} className={cn("bg-gradient-to-r from-purple-500 to-indigo-650 hover:from-purple-400 hover:to-indigo-550 text-white font-black shadow-xl rounded-xl h-11 sm:h-12 px-5 sm:px-6", isFullscreen && "sm:h-16 sm:px-12 sm:text-xl sm:rounded-2xl")}>
+                    <Button onClick={() => setGameState('selecting_difficulty')} className={cn("bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white font-black shadow-xl rounded-xl h-11 sm:h-12 px-5 sm:px-6", isFullscreen && "sm:h-16 sm:px-12 sm:text-xl sm:rounded-2xl")}>
                         <Sparkles className="mr-2 h-5 w-5" /> Start Solo Game
                     </Button>
                     <Button onClick={() => setGameState('instructions')} variant="secondary" className={cn("font-bold rounded-xl h-11 sm:h-12 px-5 sm:px-6", isFullscreen && "sm:h-16 sm:px-12 sm:text-xl sm:rounded-2xl")}>

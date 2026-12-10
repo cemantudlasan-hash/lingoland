@@ -2682,6 +2682,45 @@ export function PresentationForm() {
     }
   }, [activeSplitTab]);
 
+  const verifyImageLoadable = (rawUrl: string): Promise<string | null> => {
+    if (!rawUrl || typeof window === 'undefined') return Promise.resolve(null);
+    const tryLoad = (src: string, timeoutMs = 4000) =>
+      new Promise<boolean>((resolve) => {
+        const img = new window.Image();
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            resolve(false);
+          }
+        }, timeoutMs);
+        img.onload = () => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            resolve(img.naturalWidth > 0);
+          }
+        };
+        img.onerror = () => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            resolve(false);
+          }
+        };
+        img.src = src;
+      });
+
+    return (async () => {
+      if (await tryLoad(rawUrl)) return rawUrl;
+      if (rawUrl.startsWith('http') && !rawUrl.includes('/api/image-proxy')) {
+        const proxied = `/api/image-proxy?url=${encodeURIComponent(rawUrl)}`;
+        if (await tryLoad(proxied, 5000)) return proxied;
+      }
+      return null;
+    })();
+  };
+
   const handleRegenerateSlideImage = async (slideIndex: number, slideTitle?: string) => {
     setRegeneratingSlide(prev => ({ ...prev, [slideIndex]: true }));
     toast({
@@ -2728,10 +2767,13 @@ export function PresentationForm() {
           const res = await fetch(`/api/image-picker?query=${encodeURIComponent(cleanQ)}&source=${src}&count=6${topicParam}`);
           const data = await res.json();
           if (data.success && data.images && data.images.length > 0) {
-            const candidate = data.images.find((img: any) => img.url && img.url !== currentUrl);
-            if (candidate) {
-              foundImageUrl = candidate.url;
-              break;
+            for (const img of data.images) {
+              if (!img?.url || img.url === currentUrl) continue;
+              const verifiedUrl = await verifyImageLoadable(img.url);
+              if (verifiedUrl) {
+                foundImageUrl = verifiedUrl;
+                break;
+              }
             }
           }
         } catch (e) {
@@ -2745,7 +2787,10 @@ export function PresentationForm() {
         const res = await fetch(`/api/image-search?query=${encodeURIComponent(cleanTitle || cleanTopic || 'education')}`);
         const data = await res.json();
         if (data.success && data.imageUrl && data.imageUrl !== currentUrl) {
-          foundImageUrl = data.imageUrl;
+          const verifiedUrl = await verifyImageLoadable(data.imageUrl);
+          if (verifiedUrl) {
+            foundImageUrl = verifiedUrl;
+          }
         }
       } catch (e) {}
     }
@@ -4183,11 +4228,19 @@ export function PresentationForm() {
                                               transition: (isDraggingSlide || (slideImageZooms[index] || 1) <= 1) ? "none" : "transform 0.15s ease-out"
                                             }}
                                           >
-                                            <img 
-                                              src={slidePhotos[index] || (slide as any).photoUrl} 
-                                              alt={slide.title} 
+                                            <img
+                                              src={slidePhotos[index] || (slide as any).photoUrl}
+                                              alt={slide.title}
                                               onError={() => {
-                                                setBrokenSlideImages(prev => ({ ...prev, [index]: true }));
+                                                const activeSrc = slidePhotos[index] || (slide as any).photoUrl || '';
+                                                if (activeSrc.startsWith('http') && !activeSrc.includes('/api/image-proxy')) {
+                                                  setSlidePhotos(prev => ({
+                                                    ...prev,
+                                                    [index]: `/api/image-proxy?url=${encodeURIComponent(activeSrc)}`
+                                                  }));
+                                                } else {
+                                                  setBrokenSlideImages(prev => ({ ...prev, [index]: true }));
+                                                }
                                               }}
                                               className={cn(
                                                 "w-full h-full max-w-full max-h-full object-contain select-none pointer-events-auto rounded-xl drop-shadow-md block",
