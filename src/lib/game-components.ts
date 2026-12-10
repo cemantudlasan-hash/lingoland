@@ -157,4 +157,5 @@ export const gameComponentMap = {
   "math-tug-of-war": dynamic(() => import("@/components/games/math-tug-of-war").then((mod) => mod.MathTugOfWar), { ssr: false }),
   "english-tug-of-war": dynamic(() => import("@/components/games/english-tug-of-war").then((mod) => mod.EnglishTugOfWar), { ssr: false }),
   "genius-guesser": dynamic(() => import("@/components/games/genius-guesser").then((mod) => mod.GeniusGuesser)),
+  "english-debate-game": dynamic(() => import("@/components/games/english-debate-game").then((mod) => mod.EnglishDebateGame), { ssr: false }),
 };

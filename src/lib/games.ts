@@ -59,6 +59,15 @@ import {
 
 export const allGames: Game[] = [
   {
+    title: "English Debate Game",
+    slug: "english-debate-game",
+    description: "Teacher-hosted & AI-moderated 1-on-1 English debate arena! Auto-calibrates to your country & grade (CEFR A2–C1), assigns PRO/CON, and scores 3 live rounds.",
+    level: "intermediate",
+    focus: "conversation",
+    subject: "english",
+    icon: Gavel,
+  },
+  {
     title: "Speed Debater",
     slug: "speed-debater",
     description: "Fast-paced 3-round AI debate arena! Defend your stance, counter opposing arguments under 100 words, and earn judging scores.",

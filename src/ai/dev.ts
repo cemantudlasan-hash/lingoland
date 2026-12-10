@@ -51,6 +51,7 @@ import '@/ai/flows/generate-atmosphere-challenge.ts';
 import '@/ai/flows/generate-probability-challenge.ts';
 import '@/ai/flows/generate-student-comment.ts';
 import '@/ai/flows/scan-worksheet.ts';
+import '@/ai/flows/english-debate.ts';
 
 // Schemas
 import '@/ai/flows/schemas/article-exercise-schema';
@@ -72,3 +73,4 @@ import '@/ai/flows/schemas/riddle-schema';
 import '@/ai/flows/schemas/atmosphere-schema';
 import '@/ai/flows/schemas/probability-schema';
 import '@/ai/flows/schemas/comment-generator-schema';
+import '@/ai/flows/schemas/english-debate-schema';
