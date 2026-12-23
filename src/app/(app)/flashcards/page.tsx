@@ -1172,12 +1172,12 @@ export default function FlashcardsPage() {
                   </Label>
                   
                   {imageUrl && (
-                    <div className="relative w-full h-44 rounded-2xl overflow-hidden border border-slate-800 bg-slate-950/60 flex items-center justify-center animate-in zoom-in duration-300">
+                    <div className="relative w-full h-64 sm:h-72 rounded-2xl overflow-hidden border border-slate-800 bg-slate-950/70 flex items-center justify-center animate-in zoom-in duration-300">
                       <img
                         src={imageUrl}
                         alt="Selected flashcard illustration"
                         onError={(e) => handleImageFallback(e, imageUrl)}
-                        className="object-cover w-full h-full"
+                        className="object-contain max-w-full max-h-full p-2"
                       />
                     </div>
                   )}
@@ -1321,12 +1321,12 @@ export default function FlashcardsPage() {
 
                       <div className="my-4 space-y-3">
                         {card.imageUrl && (
-                          <div className="relative w-full h-36 rounded-xl overflow-hidden border border-slate-800 bg-slate-950 flex items-center justify-center select-none group">
+                          <div className="relative w-full h-44 rounded-xl overflow-hidden border border-slate-800 bg-slate-950 flex items-center justify-center select-none group">
                             <img
                               src={card.imageUrl}
                               alt={card.word}
                               onError={(e) => handleImageFallback(e, card.imageUrl)}
-                              className="object-cover w-full h-full"
+                              className="object-contain max-w-full max-h-full p-1.5"
                             />
                             <button
                               type="button"

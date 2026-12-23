@@ -791,26 +791,28 @@ export function GeniusGuesser({ slug, onToggleFullscreen }: { slug: string; onTo
                 <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2">
                   {selectedCategory}
                 </p>
-                {/* PORTRAIT PICTURE OF THE GIVEN WORD */}
+                {/* PICTURE OF THE GIVEN WORD */}
                 <div
                   className={cn(
-                    "mx-auto mb-3 rounded-xl overflow-hidden border border-white/15 bg-slate-900/70 flex items-center justify-center shadow-md transition-all",
-                    isFullscreen ? "w-28 h-36 sm:w-36 sm:h-48" : "w-24 h-32 sm:w-32 sm:h-40"
+                    "mx-auto mb-4 rounded-2xl overflow-hidden border-2 border-white/20 bg-slate-900/80 flex items-center justify-center shadow-xl transition-all",
+                    isFullscreen
+                      ? "w-52 h-52 sm:w-72 sm:h-72 md:w-80 md:h-80"
+                      : "w-44 h-44 sm:w-56 sm:h-56 md:w-64 md:h-64"
                   )}
                 >
                   {!showWord ? (
-                    <div className="flex flex-col items-center justify-center gap-1 text-muted-foreground/60 px-2">
-                      <EyeOff className="h-5 w-5" />
-                      <span className="text-[10px] font-bold uppercase tracking-wider">Hidden</span>
+                    <div className="flex flex-col items-center justify-center gap-1.5 text-muted-foreground/60 px-2">
+                      <EyeOff className="h-7 w-7" />
+                      <span className="text-xs font-bold uppercase tracking-wider">Hidden</span>
                     </div>
                   ) : isLoadingWordImage ? (
-                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                    <Loader2 className="h-7 w-7 animate-spin text-muted-foreground" />
                   ) : activeWordImageSrc && !wordImageFailed ? (
                     <img
                       src={activeWordImageSrc}
                       alt={secretWord}
                       onError={handleWordImageError}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain p-1.5"
                       loading="eager"
                     />
                   ) : (
