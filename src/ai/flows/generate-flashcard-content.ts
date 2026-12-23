@@ -62,19 +62,72 @@ const generateFlashcardFlow = ai.defineFlow(
   }
 );
 
-function getFlashcardFallback(input: GenerateFlashcardInput): GenerateFlashcardOutput {
+async function getFlashcardFallback(input: GenerateFlashcardInput): Promise<GenerateFlashcardOutput> {
   const cleanWord = input.word.trim() || 'vocabulary';
   const capitalized = cleanWord.charAt(0).toUpperCase() + cleanWord.slice(1);
+
+  let definition = `A key English word or expression ("${cleanWord}") used to convey meaning clearly in context.`;
+  let pronunciation = cleanWord;
+  let exampleSentence = input.context
+    ? `Learning how "${cleanWord}" fits in a sentence helps you remember it naturally.`
+    : `${capitalized} is a useful word to practice in everyday English conversation.`;
+  let translation = `คำศัพท์ภาษาอังกฤษ: ${cleanWord}`;
+
+  await Promise.all([
+    (async () => {
+      try {
+        const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(cleanWord.toLowerCase())}`);
+        if (res.ok) {
+          const data = await res.json();
+          const entry = Array.isArray(data) ? data[0] : null;
+          if (entry?.phonetic) pronunciation = entry.phonetic;
+          else if (Array.isArray(entry?.phonetics)) {
+            const p = entry.phonetics.find((item: { text?: string }) => item?.text);
+            if (p?.text) pronunciation = p.text;
+          }
+          const meanings = Array.isArray(entry?.meanings) ? entry.meanings : [];
+          for (const m of meanings) {
+            const defs = Array.isArray(m?.definitions) ? m.definitions : [];
+            if (defs[0]?.definition) {
+              definition = defs[0].definition;
+            }
+            const withExample = defs.find((d: { example?: string }) => d?.example);
+            if (withExample?.example) {
+              exampleSentence = withExample.example;
+            }
+            if (defs[0]?.definition) break;
+          }
+        }
+      } catch {
+        // Keep default definition
+      }
+    })(),
+    (async () => {
+      try {
+        const trRes = await fetch(
+          `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=th&dt=t&q=${encodeURIComponent(cleanWord)}`
+        );
+        if (trRes.ok) {
+          const trData = await trRes.json();
+          const translatedText = trData?.[0]?.map((seg: any[]) => seg?.[0] || '').join('').trim();
+          if (translatedText && translatedText.toLowerCase() !== cleanWord.toLowerCase()) {
+            translation = translatedText;
+          }
+        }
+      } catch {
+        // Keep default translation
+      }
+    })(),
+  ]);
+
   return {
     card: {
-      definition: `A key English word or expression ("${cleanWord}") used to convey meaning clearly in context.`,
-      translation: `คำศัพท์ภาษาอังกฤษ: ${cleanWord}`,
-      exampleSentence: input.context
-        ? `Learning how "${cleanWord}" fits in a sentence helps you remember it naturally.`
-        : `${capitalized} is a useful word to practice in everyday English conversation.`,
+      definition,
+      translation,
+      exampleSentence,
       hint: `Picture "${cleanWord}" in a vivid real-life scene to lock its meaning into memory.`,
       emoji: '📘',
-      pronunciation: cleanWord,
+      pronunciation,
     },
   };
 }
@@ -88,6 +141,6 @@ export async function generateFlashcardContent(
     throw new Error('Empty');
   } catch (err) {
     console.warn('generateFlashcardContent fallback:', err);
-    return getFlashcardFallback(input);
+    return await getFlashcardFallback(input);
   }
 }
