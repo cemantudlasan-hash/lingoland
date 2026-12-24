@@ -58,8 +58,16 @@ const isEnglishAndSafe = (url: string, title: string = '', pageUrl: string = '',
   const lowerUrl = (url || '').toLowerCase();
   const lowerPageUrl = (pageUrl || '').toLowerCase();
 
-  // 1. Reject non-Latin scripts, but allow Thai when query is Thai
-  if (!isThaiQuery(query) && NON_ENGLISH_SCRIPTS_REGEX.test(title)) return false;
+  // 1. Reject non-Latin scripts (including Thai when query is English)
+  if (!isThaiQuery(query) && (NON_ENGLISH_SCRIPTS_REGEX.test(title) || /[\u0E00-\u0E7F]/.test(title))) return false;
+
+  // 1b. Reject blank forms, documents, certificates, and templates unless explicitly queried
+  const lowerQuery = (query || '').toLowerCase();
+  if (!/\b(form|template|document|pdf|certificate|letter|resume|worksheet)\b/i.test(lowerQuery)) {
+    if (/\b(blank\s*form|application\s*form|letter\s*template|pdf|scribd|docplayer)\b/i.test(lowerTitle) || /\.(pdf|docx?)$/i.test(lowerUrl)) {
+      return false;
+    }
+  }
 
   // 2. Reject foreign educational worksheets domains
   if (FOREIGN_WORKSHEET_DOMAINS.some(domain => lowerUrl.includes(domain) || lowerPageUrl.includes(domain))) {
@@ -322,8 +330,8 @@ const fetchUnsplashImages = async (query: string, count: number = 12) => {
 // Pinterest photo fetcher with strict educational ideas and strict safe search
 const fetchPinterestImages = async (query: string, count: number = 12) => {
   const cleaned = cleanQuery(query) || query;
-  // Use focused educational and photography keywords on Pinterest to prevent random movie nudity / models
-  const pinterestQuery = `site:pinterest.com ${cleaned} photo nature landscape`;
+  // Use focused photography keyword on Pinterest without forcing unrelated "nature landscape"
+  const pinterestQuery = `site:pinterest.com ${cleaned} photo`;
   let images = await fetchDuckDuckGoImages(pinterestQuery, count, 'pinterest');
   if (images.length < 4) {
     const secondary = await fetchBingImages(`site:pinterest.com ${cleaned} photography`, count, 'pinterest');
@@ -616,9 +624,9 @@ function buildTopicAnchoredQuery(query: string, topic?: string | null): string {
 
 function rankImagesByTopicRelevance(images: any[], query: string, topic?: string | null): any[] {
   const combinedQuery = `${query} ${topic || ''}`.toLowerCase();
-  const keywords = Array.from(
-    new Set([...extractTopicKeywords(query), ...extractTopicKeywords(topic || '')])
-  );
+  const queryKeywords = extractTopicKeywords(query);
+  const topicKeywords = extractTopicKeywords(topic || '');
+  const keywords = Array.from(new Set([...queryKeywords, ...topicKeywords]));
 
   // Filter out obvious celebrity/anime/meme noise unless user explicitly asked for those terms
   const activeNoiseTerms = NOISE_TERMS.filter((term) => !combinedQuery.includes(term));
@@ -630,13 +638,14 @@ function rankImagesByTopicRelevance(images: any[], query: string, topic?: string
   const pool = filtered.length > 0 ? filtered : images;
   if (keywords.length === 0) return pool;
 
-  return [...pool].sort((a, b) => {
-    const textA = `${a.title || ''} ${a.url || ''}`.toLowerCase();
-    const textB = `${b.title || ''} ${b.url || ''}`.toLowerCase();
-    const scoreA = keywords.reduce((acc, k) => acc + (textA.includes(k) ? 1 : 0), 0);
-    const scoreB = keywords.reduce((acc, k) => acc + (textB.includes(k) ? 1 : 0), 0);
-    return scoreB - scoreA;
-  });
+  const scoreItem = (img: any) => {
+    const text = `${img.title || ''} ${img.url || ''}`.toLowerCase();
+    const queryScore = queryKeywords.reduce((acc, k) => acc + (text.includes(k) ? 3 : 0), 0);
+    const topicScore = topicKeywords.reduce((acc, k) => acc + (text.includes(k) ? 1 : 0), 0);
+    return queryScore + topicScore;
+  };
+
+  return [...pool].sort((a, b) => scoreItem(b) - scoreItem(a));
 }
 
 export async function GET(request: Request) {

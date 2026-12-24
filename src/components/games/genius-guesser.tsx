@@ -399,14 +399,25 @@ export function GeniusGuesser({ slug, onToggleFullscreen }: { slug: string; onTo
       setWordImageIndex(0);
       setWordImageProxied(false);
 
-      const fetchSource = async (source: "google" | "pinterest"): Promise<string[]> => {
+      const wordTokens = secretWord
+        .toLowerCase()
+        .split(/\s+/)
+        .filter((t) => t.length >= 3);
+
+      const fetchSource = async (source: "google" | "bing" | "pinterest"): Promise<string[]> => {
         try {
-          const url = `/api/image-picker?query=${encodeURIComponent(secretWord)}&topic=${encodeURIComponent(selectedCategory)}&source=${source}&count=4`;
+          const url = `/api/image-picker?query=${encodeURIComponent(secretWord)}&topic=${encodeURIComponent(selectedCategory)}&source=${source}&count=6`;
           const res = await fetch(url, { signal: controller.signal });
           if (!res.ok) return [];
           const data = await res.json();
           const list = Array.isArray(data?.images) ? data.images : [];
-          return list
+          // Prefer results whose title or URL directly matches the secret word
+          const stronglyMatched = list.filter((item: { url?: string; thumb?: string; title?: string }) => {
+            const hay = `${item?.title || ""} ${item?.url || ""}`.toLowerCase();
+            return wordTokens.some((tok) => hay.includes(tok));
+          });
+          const ordered = stronglyMatched.length > 0 ? [...stronglyMatched, ...list] : list;
+          return ordered
             .map((item: { url?: string; thumb?: string }) => item?.url || item?.thumb || "")
             .filter((u: string): u is string => Boolean(u));
         } catch {
@@ -415,6 +426,9 @@ export function GeniusGuesser({ slug, onToggleFullscreen }: { slug: string; onTo
       };
 
       let urls = await fetchSource("google");
+      if (!cancelled && urls.length === 0) {
+        urls = await fetchSource("bing");
+      }
       if (!cancelled && urls.length === 0) {
         urls = await fetchSource("pinterest");
       }
